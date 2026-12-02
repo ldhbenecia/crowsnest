@@ -164,6 +164,12 @@ private final class SpinnerRingView: NSView {
         nil
     }
 
+    /// 직접 더한 레이어는 배율을 안 물려받아서 레티나에서 흐리게 그려짐 — 창이 옮겨 갈 때도 맞춤
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        ring.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+    }
+
     /// SwiftUI 가 크기만 정해 주고 layout() 은 안 부를 수 있어서 크기가 바뀔 때 바로 다시 그림
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
