@@ -27,6 +27,7 @@ final class PipelineStore {
     private(set) var configuration: AppConfiguration
     private(set) var awsCLIPath: String?  // 설정 창에 보여줌, nil 이면 못 찾은 것
     private let configurationLoadError: String?
+    private let isConfigurationBackedUp: Bool
     private let updates: UpdateState
 
     var availableUpdate: AppUpdate? { updates.availableUpdate }
@@ -35,10 +36,15 @@ final class PipelineStore {
     var notices: [String] {
         var notices: [String] = []
         if let configurationLoadError {
-            notices.append(L(
-                "config.json 을 못 읽어서 기본값으로 실행 중, 원본은 config.json.broken 에 둠 · \(configurationLoadError)",
-                "Couldn't read config.json, running with defaults. The original is in config.json.broken · \(configurationLoadError)"
-            ))
+            notices.append(isConfigurationBackedUp
+                ? L(
+                    "config.json 을 못 읽어서 기본값으로 실행 중, 원본은 config.json.broken 에 둠 · \(configurationLoadError)",
+                    "Couldn't read config.json, running with defaults. The original is in config.json.broken · \(configurationLoadError)"
+                )
+                : L(
+                    "config.json 을 못 읽어서 기본값으로 실행 중, 설정을 바꾸면 원본을 덮어씀 · \(configurationLoadError)",
+                    "Couldn't read config.json, running with defaults. Changing a setting overwrites it · \(configurationLoadError)"
+                ))
         }
         if awsCLIPath == nil {
             notices.append(L(
@@ -70,6 +76,7 @@ final class PipelineStore {
         }
         self.configuration = configuration
         configurationLoadError = loaded.error
+        isConfigurationBackedUp = loaded.isBackedUp
         Localization.apply(configuration.language)
         selection = Preferences.selection
         notifier = Notifier()
@@ -95,6 +102,7 @@ final class PipelineStore {
         // 스크린샷 중에 GitHub 를 부르지 않게
         updates = UpdateState(lastCheck: .distantFuture)
         configurationLoadError = nil
+        isConfigurationBackedUp = false
         service = nil
         awsCLIPath = "/opt/homebrew/bin/aws"
         notifier = nil

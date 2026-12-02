@@ -39,6 +39,7 @@ struct SettingsTests {
         try loaded.configuration.save(to: url)
 
         #expect(loaded.error != nil)
+        #expect(loaded.isBackedUp)
         #expect(try Data(contentsOf: AppConfiguration.brokenBackupURL(for: url)) == broken)
     }
 

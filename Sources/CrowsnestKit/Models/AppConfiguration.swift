@@ -82,22 +82,28 @@ struct AppConfiguration: Codable, Sendable, Equatable {
 
     /// 파일이 없으면 기본값으로 만들어 둠 — 어떤 키가 있는지 열어보면 바로 보이게
     /// error 는 읽기 실패 원인 그대로 — 안내 문구는 화면 언어에 맞춰 store 가 붙임
-    static func load(from url: URL = fileURL) -> (configuration: AppConfiguration, error: String?) {
+    static func load(from url: URL = fileURL) -> LoadResult {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
             let configuration = AppConfiguration()
             try? configuration.save(to: url)
-            return (configuration, nil)
+            return LoadResult(configuration: configuration)
         }
         do {
             let data = try Data(contentsOf: url)
-            return (try JSONDecoder().decode(AppConfiguration.self, from: data), nil)
+            return LoadResult(configuration: try JSONDecoder().decode(AppConfiguration.self, from: data))
         } catch {
             // 설정 창에서 뭐든 바꾸면 기본값으로 저장돼서, 손으로 고치던 원본이 사라지지 않게 먼저 옆에 복사해 둠
             let backup = brokenBackupURL(for: url)
             try? FileManager.default.removeItem(at: backup)
-            try? FileManager.default.copyItem(at: url, to: backup)
-            return (AppConfiguration(), error.localizedDescription)
+            let isBackedUp = (try? FileManager.default.copyItem(at: url, to: backup)) != nil
+            return LoadResult(configuration: AppConfiguration(), error: error.localizedDescription, isBackedUp: isBackedUp)
         }
+    }
+
+    struct LoadResult {
+        let configuration: AppConfiguration
+        var error: String?
+        var isBackedUp = false  // 못 읽은 원본을 config.json.broken 에 복사했는지 — 실패했으면 그렇다고 안내하지 않음
     }
 
     static func brokenBackupURL(for url: URL = fileURL) -> URL {
