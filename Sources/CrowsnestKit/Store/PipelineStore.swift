@@ -123,7 +123,7 @@ final class PipelineStore {
         do {
             try updated.save()
         } catch {
-            logger.error("설정 저장 실패 · \(error.localizedDescription, privacy: .public)")
+            logger.error("설정 저장 실패 · \(error.localizedDescription, privacy: .private)")
         }
         if updated.language != previous.language {
             Localization.apply(updated.language)
@@ -268,7 +268,7 @@ final class PipelineStore {
         signInTask = Task {
             do {
                 _ = try await cli.run(["sso", "login", "--profile", profile], profile: profile, terminatesOnCancel: true)
-                logger.info("SSO 로그인 완료 · \(profile, privacy: .public)")
+                logger.info("SSO 로그인 완료 · \(profile, privacy: .private(mask: .hash))")
                 // 같은 SSO 세션을 쓰는 다른 프로필도 같이 풀렸을 수 있어서 남은 실패 문구는 다 지움
                 signInErrors.removeAll()
                 await service?.forgetCredentialFailures()
@@ -277,7 +277,7 @@ final class PipelineStore {
                 // 취소는 실패가 아님. 만료 안내 문구로 바꾸면 원인이 가려져서 aws 가 낸 마지막 줄을 그대로
                 if !Task.isCancelled {
                     signInErrors[profile] = (error as? AWSError)?.detail ?? error.localizedDescription
-                    logger.error("SSO 로그인 실패 · \(profile, privacy: .public)")
+                    logger.error("SSO 로그인 실패 · \(profile, privacy: .private(mask: .hash))")
                 }
             }
             signingInProfile = nil
@@ -309,7 +309,7 @@ final class PipelineStore {
         // 중간에 실패해도 반쯤 쓰인 프로필이 목록에 보여야 고치거나 지울 수 있음
         defer { reloadCatalogs() }
         try await cli.add(profile, base: base)
-        logger.info("프로필 추가 · \(profile.name, privacy: .public)")
+        logger.info("프로필 추가 · \(profile.name, privacy: .private(mask: .hash))")
     }
 
     /// 불러오는 도중에 설정이 바뀌면 그 결과는 옛 설정 기준이라 버리고 끝나자마자 다시 불러옴
@@ -342,7 +342,7 @@ final class PipelineStore {
                 followRegionChanges()
             case .failure(let error):
                 catalogError = error.localizedDescription
-                logger.error("프로필 목록 조회 실패 · \(error.localizedDescription, privacy: .public)")
+                logger.error("프로필 목록 조회 실패 · \(error.localizedDescription, privacy: .private)")
             }
         }
     }
@@ -503,7 +503,7 @@ final class PipelineStore {
     private func apply(_ fresh: [PipelineSnapshot]) {
         for snapshot in fresh where selection.contains(snapshot.ref) {
             if let reason = snapshot.failureReason {
-                logger.error("\(snapshot.ref.id, privacy: .public) 조회 실패 · \(reason, privacy: .private)")
+                logger.error("\(snapshot.ref.id, privacy: .private(mask: .hash)) 조회 실패 · \(reason, privacy: .private)")
             }
             notifyIfChanged(snapshot)
             if snapshots[snapshot.ref] != snapshot {
@@ -519,7 +519,7 @@ final class PipelineStore {
         let previous = previousConditions.updateValue(condition, forKey: snapshot.ref)
         guard let notification = DeployNotification.make(previous: previous, snapshot: snapshot),
               configuration.allows(notification.kind) else { return }
-        logger.info("\(snapshot.ref.id, privacy: .public) \(condition.label, privacy: .public)")
+        logger.info("\(snapshot.ref.id, privacy: .private(mask: .hash)) \(condition.label, privacy: .public)")
         notifier?.post(
             title: notification.title,
             body: notification.body,
