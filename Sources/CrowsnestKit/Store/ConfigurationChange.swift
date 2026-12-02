@@ -26,9 +26,7 @@ struct ConfigurationChange: Equatable {
 
     var needsCatalogReload: Bool { pathChanged || regionsChanged || unhidden }
 
-    /// 결과가 달라지는 설정만 바로 조회 — 리전은 목록을 다시 불러온 뒤 followRegionChanges 가 조회해서 여기선 안 부름
-    var needsRefresh: Bool { pathChanged || unhidden }
+    var needsRefresh: Bool { pathChanged || unhidden }  // 리전은 목록을 다시 불러온 뒤 followRegionChanges 가 조회해서 여기선 안 부름
 
-    /// 숨기기 · 주기 변경은 결과가 같아서 AWS 를 다시 부르지 않고 주기만 다시 잡음
-    var needsReschedule: Bool { !newlyHidden.isEmpty || scheduleChanged }
+    var needsReschedule: Bool { !newlyHidden.isEmpty || scheduleChanged }  // 숨기기 · 주기 변경은 결과가 같아서 AWS 를 다시 안 부름
 }

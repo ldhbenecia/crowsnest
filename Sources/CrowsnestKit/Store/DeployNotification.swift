@@ -13,7 +13,8 @@ struct DeployNotification: Equatable {
     let title: String
     let body: String
 
-    var withoutDetails: DeployNotification {  // 제목의 파이프라인 이름 · 상태만 남김
+    /// 제목의 파이프라인 이름 · 상태만 남김
+    var withoutDetails: DeployNotification {
         DeployNotification(kind: kind, title: title, body: "")
     }
 

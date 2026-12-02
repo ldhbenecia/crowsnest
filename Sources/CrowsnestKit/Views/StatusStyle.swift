@@ -118,8 +118,7 @@ private struct ProfileTagVisibilityKey: EnvironmentKey {
 }
 
 /// 기본 ProgressView 는 회색이라 강조색으로 직접 그림
-/// SwiftUI 반복 애니메이션은 행이 다시 그려질 때마다(갱신 · 호버 · 시각 표시) 끊기고, 시각으로 매 프레임 돌리면 body 를 초당 60번 다시 계산함
-/// 그래서 회전은 Core Animation 에 맡김 — 렌더 서버가 돌려서 행을 다시 그려도 안 끊기고 앱은 프레임마다 할 일이 없음
+/// 회전은 Core Animation 에 맡김 — SwiftUI 애니메이션은 행을 다시 그릴 때마다 끊기고, 시각으로 돌리면 body 를 초당 60번 다시 계산함
 private struct SpinnerRing: NSViewRepresentable {
     let tint: Color
     @Environment(\.isPanelVisible) private var isPanelVisible
@@ -203,7 +202,6 @@ private final class SpinnerRingView: NSView {
         CATransaction.commit()
     }
 
-    /// 1초에 한 바퀴, 패널이 안 보이면 뺌
     private func updateSpin() {
         guard isSpinning else {
             ring.removeAnimation(forKey: "spin")
@@ -367,7 +365,6 @@ struct LanguageScope<Content: View>: View {
     }
 }
 
-/// 헤더 아이콘 버튼과 패널 메뉴 라벨이 같이 씀
 struct ToolbarIcon: View {
     let systemName: String
     var isBusy = false

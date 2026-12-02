@@ -82,7 +82,6 @@ private func setting<Value>(_ store: PipelineStore, _ keyPath: WritableKeyPath<A
     )
 }
 
-/// 설명 글 + 오른쪽 버튼 행 — 세 탭의 같은 모양을 한 곳에서
 private struct SettingsActionRow: View {
     let text: String
     let button: String

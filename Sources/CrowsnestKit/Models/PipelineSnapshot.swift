@@ -178,7 +178,8 @@ struct PipelineSnapshot: Sendable, Equatable {
     /// 최신 실행에서 실패한 액션 — 반려인지 실패인지 가르는 데와 패널이 같은 목록을 보게
     var currentFailedActions: [ActionSnapshot] { Self.currentFailedActions(in: stages) }
 
-    var currentFailedStage: StageSnapshot? {  // 최신 실행에서 실패한 스테이지 — 알림이 어디서 실패했는지 적음
+    /// 최신 실행에서 실패한 스테이지 — 알림이 어디서 실패했는지 적음
+    var currentFailedStage: StageSnapshot? {
         stages.first { $0.isCurrent && $0.status == .failed }
     }
 

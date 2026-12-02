@@ -43,9 +43,8 @@ struct AWSCommandLine: Sendable {
         return nil
     }
 
-    /// profile 은 실패했을 때 안내 문구에만 씀
-    /// terminatesOnCancel 은 사람을 기다리는 명령만 — 자격 증명 조회 같은 건 호출한 쪽이 취소돼도 끝까지 받아서 캐시를 채움
-    /// timeout 은 사람을 안 기다리는 명령에만 — credential_process 헬퍼가 Touch ID 를 기다리며 멈추면 다른 프로필 조회까지 다 막혀서
+    /// terminatesOnCancel 은 사람을 기다리는 명령만 — 자격 증명 조회는 호출한 쪽이 취소돼도 끝까지 받아서 캐시를 채움
+    /// timeout 은 그 밖의 명령에 — credential_process 헬퍼가 Touch ID 를 기다리며 멈추면 다른 프로필 조회까지 다 막혀서
     func run(
         _ arguments: [String],
         profile: String? = nil,
