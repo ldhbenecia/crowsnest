@@ -96,6 +96,7 @@ struct GeneralSettings: View {
     private static let idleIntervals = [15, 30, 60, 120, 300]
     private static let backgroundIntervals = [60, 120, 180, 300, 600]
     private static let activeIntervals = [5, 10, 15, 30]
+    private static let idlePauseMinutes = [0, 5, 10, 15, 30]
 
     var body: some View {
         Form {
@@ -148,13 +149,18 @@ struct GeneralSettings: View {
                         Text(Self.describe(seconds: $0)).tag($0)
                     }
                 }
+                Picker(L("자리를 비우면 멈춤", "Pause when away"), selection: setting(store, \.idlePauseMinutes)) {
+                    ForEach(Self.options(Self.idlePauseMinutes, current: store.configuration.idlePauseMinutes), id: \.self) { minutes in
+                        Text(minutes == 0 ? L("안 멈춤", "Never") : L("\(minutes)분 동안 입력이 없으면", "After \(minutes) minutes without input")).tag(minutes)
+                    }
+                }
                 Toggle(L("저전력 모드에서는 두 배로 천천히", "Refresh half as often in Low Power Mode"), isOn: setting(store, \.slowDownInLowPowerMode))
             } header: {
                 Text(L("갱신 주기", "Refresh Interval"))
             } footer: {
                 Text(L(
-                    "배포나 승인 대기가 있으면 패널과 상관없이 빠르게 갱신함. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때는 멈췄다가 깨어나면 바로 한 번 갱신함",
-                    "Refreshes quickly whenever something is deploying or awaiting approval. Pauses while the screen is off or locked or the Mac is asleep, then refreshes right after waking"
+                    "배포나 승인 대기가 있으면 패널과 상관없이 빠르게 갱신함. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중이거나 자리를 비웠을 때는 멈췄다가 돌아오면 바로 한 번 갱신함",
+                    "Refreshes quickly whenever something is deploying or awaiting approval. Pauses while the screen is off or locked, the Mac is asleep, or you're away, then refreshes as soon as you're back"
                 ))
                     .foregroundStyle(.secondary)
             }

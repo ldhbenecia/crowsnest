@@ -14,6 +14,8 @@ struct AppConfiguration: Codable, Sendable, Equatable {
     var activePollIntervalSeconds = 10
     /// 패널이 닫혀 있고 돌고 있는 실행도 없을 때 — 아무도 안 보는 동안 AWS 호출을 줄이려고 길게. 패널을 열면 바로 갱신함
     var backgroundPollIntervalSeconds = 180
+    /// 키보드 · 마우스 입력이 이만큼 없으면 배포 중이어도 멈춤 — 0 이면 끔
+    var idlePauseMinutes = 10
     var slowDownInLowPowerMode = true
 
     var notificationsEnabled = true
@@ -48,6 +50,7 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         pollIntervalSeconds = try value(.pollIntervalSeconds, defaults.pollIntervalSeconds)
         activePollIntervalSeconds = try value(.activePollIntervalSeconds, defaults.activePollIntervalSeconds)
         backgroundPollIntervalSeconds = try value(.backgroundPollIntervalSeconds, defaults.backgroundPollIntervalSeconds)
+        idlePauseMinutes = try value(.idlePauseMinutes, defaults.idlePauseMinutes)
         slowDownInLowPowerMode = try value(.slowDownInLowPowerMode, defaults.slowDownInLowPowerMode)
         notificationsEnabled = try value(.notificationsEnabled, defaults.notificationsEnabled)
         notifyOnSuccess = try value(.notifyOnSuccess, defaults.notifyOnSuccess)

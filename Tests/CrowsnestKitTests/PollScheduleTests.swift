@@ -38,6 +38,13 @@ struct PollScheduleTests {
         #expect(seconds([.running(nil)], isLowPowerMode: true, configuration: configuration) == 10)
     }
 
+    @Test func 정한_시간_넘게_입력이_없으면_자리_비움이고_0분이면_끈다() {
+        #expect(PipelineStore.isUserIdle(secondsSinceInput: 600, pauseMinutes: 10))
+        #expect(!PipelineStore.isUserIdle(secondsSinceInput: 599, pauseMinutes: 10))
+        #expect(!PipelineStore.isUserIdle(secondsSinceInput: 86_400, pauseMinutes: 0))
+        #expect(AppConfiguration().idlePauseMinutes == 10)
+    }
+
     @Test func 닫혀_있을_때가_열어_둘_때보다_짧아지지_않고_최소값을_지킨다() {
         var configuration = AppConfiguration()
         configuration.pollIntervalSeconds = 300

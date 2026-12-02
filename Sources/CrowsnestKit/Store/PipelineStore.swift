@@ -413,6 +413,12 @@ final class PipelineStore {
         Task {
             var lastPolledAt = Date.distantPast
             while true {
+                updateUserIdle()
+                if suspendReasons.contains(.userIdle) {
+                    // 돌아왔는지는 마지막 입력 시각만 로컬로 봄 — 네트워크는 안 씀
+                    await wait(for: .seconds(Self.idleCheckSeconds))
+                    continue
+                }
                 if !suspendReasons.isEmpty {
                     // 잠금 해제 같은 알림을 놓쳐 영영 멈춰 있지 않게, 한 시간을 다 기다렸으면 다시 돌기 시작함
                     if await wait(for: .seconds(3600)) {
@@ -433,6 +439,32 @@ final class PipelineStore {
         }
     }
 
+    private static let idleCheckSeconds = 30
+
+    /// 충전 중이라 화면이 안 꺼지는 맥에서 자리를 비운 동안에도 AWS 를 계속 부르지 않게 — 배포가 돌고 있어도 멈춤
+    /// 손쉬운 사용 권한이 필요 없는 마지막 입력 시각만 봄. 돌아오면 한 번 갱신해서 그사이 끝난 배포도 알림
+    private func updateUserIdle() {
+        let isIdle = Self.isUserIdle(
+            secondsSinceInput: CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: Self.anyInputEvent),
+            pauseMinutes: configuration.idlePauseMinutes
+        )
+        if isIdle {
+            if suspendReasons.insert(.userIdle).inserted {
+                logger.info("자리 비움이라 폴링을 멈춤")
+            }
+        } else if suspendReasons.remove(.userIdle) != nil, suspendReasons.isEmpty {
+            isRefreshRequested = true
+        }
+    }
+
+    /// kCGAnyInputEventType
+    private static let anyInputEvent = CGEventType(rawValue: ~0)!
+
+    /// 0 분이면 끔
+    nonisolated static func isUserIdle(secondsSinceInput: TimeInterval, pauseMinutes: Int) -> Bool {
+        pauseMinutes > 0 && secondsSinceInput >= TimeInterval(pauseMinutes * 60)
+    }
+
     /// 다음 갱신 시각을 다시 계산하게 대기만 깨움 — 갱신은 주기가 됐을 때만
     private func reschedule() {
         pendingSleep?.cancel()
@@ -448,7 +480,7 @@ final class PipelineStore {
     }
 
     private enum SuspendReason {
-        case screenAsleep, screenLocked, systemAsleep, sessionInactive
+        case screenAsleep, screenLocked, systemAsleep, sessionInactive, userIdle
     }
 
     /// 화면이 꺼진 동안 끝난 배포는 깨어나자마자 한 번 조회해서 그때 알림
