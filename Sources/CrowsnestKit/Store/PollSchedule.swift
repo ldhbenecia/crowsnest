@@ -6,6 +6,13 @@ struct PollSchedule {
     static let minimumSeconds = 5  // 설정 파일에 너무 작은 값을 적어도 AWS 를 몰아서 부르지 않게
     static let maximumSeconds = 24 * 60 * 60  // 아주 큰 값을 적어도 곱하다 넘쳐서 앱이 죽지 않게
 
+    static let idleCheckSeconds = 30  // 자리 비움 중 돌아왔는지 마지막 입력 시각을 보는 주기
+
+    /// 0 분이면 끔
+    static func isUserIdle(secondsSinceInput: TimeInterval, pauseMinutes: Int) -> Bool {
+        pauseMinutes > 0 && secondsSinceInput >= TimeInterval(pauseMinutes) * 60
+    }
+
     let conditions: [PipelineCondition]
     let isPanelOpen: Bool
     let isLowPowerMode: Bool

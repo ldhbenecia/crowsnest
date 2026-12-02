@@ -11,7 +11,7 @@ struct PanelGroupingAndUpdateTests {
             PipelineRef(profile: "production", region: "us-east-1", name: "admin"),
         ]
 
-        let groups = PipelineStore.grouped(selection)
+        let groups = selection.grouped()
 
         #expect(groups.map(\.profile) == ["staging", "production"])
         #expect(groups.map { $0.refs.map(\.name) } == [["web", "worker"], ["api", "admin"]])

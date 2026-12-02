@@ -62,7 +62,7 @@ struct PanelView: View {
             if selection.isEmpty {
                 EmptyState { setPicking(true) }
             }
-            let groups = store.configuration.groupByProfile ? PipelineStore.grouped(selection) : []  // 프로필이 하나여도 소제목을 띄워야 켠 게 보임
+            let groups = store.configuration.groupByProfile ? selection.grouped() : []  // 프로필이 하나여도 소제목을 띄워야 켠 게 보임
             if !groups.isEmpty {
                 ForEach(groups, id: \.profile) { group in
                     Text(group.profile)

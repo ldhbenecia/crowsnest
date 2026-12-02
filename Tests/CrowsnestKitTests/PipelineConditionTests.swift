@@ -139,3 +139,38 @@ struct DeployNotificationTests {
             == DeployNotification(kind: .failed, title: "web-prod 배포 실패", body: ""))
     }
 }
+
+struct DeployNotifierTests {
+    init() {
+        Localization.apply(.korean)
+    }
+
+    @Test func 처음_본_건_기억만_하고_바뀌면_알리고_잊으면_다시_처음처럼_본다() throws {
+        let running = try snapshot("InProgress", lastAction: #"{ "status": "InProgress" }"#)
+        let failed = try snapshot("Failed", lastAction: failedBuild)
+        var notifier = DeployNotifier()
+
+        #expect(notifier.notification(for: running, configuration: AppConfiguration()) == nil)
+        #expect(notifier.notification(for: failed, configuration: AppConfiguration())?.kind == .failed)
+
+        notifier.forget(failed.ref)
+        #expect(notifier.notification(for: failed, configuration: AppConfiguration()) == nil)
+    }
+
+    @Test func 꺼_둔_종류는_안_알리고_간략_설정이면_본문을_비운다() throws {
+        let running = try snapshot("InProgress", lastAction: #"{ "status": "InProgress" }"#)
+        let failed = try snapshot("Failed", lastAction: failedBuild)
+        var muted = AppConfiguration()
+        muted.notifyOnFailure = false
+        var brief = AppConfiguration()
+        brief.hidesNotificationDetails = true
+
+        var first = DeployNotifier()
+        _ = first.notification(for: running, configuration: muted)
+        #expect(first.notification(for: failed, configuration: muted) == nil)
+
+        var second = DeployNotifier()
+        _ = second.notification(for: running, configuration: brief)
+        #expect(second.notification(for: failed, configuration: brief)?.body == "")
+    }
+}

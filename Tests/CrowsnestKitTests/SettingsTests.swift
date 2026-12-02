@@ -65,7 +65,7 @@ struct SettingsTests {
             ProfileCatalog(profile: "production", region: "us-east-1", pipelines: ["web-prod"], loadError: nil),
         ]
 
-        let followed = PipelineStore.selection(selection, followingRegionsOf: catalogs)
+        let followed = selection.following(regionsOf: catalogs)
 
         #expect(followed == [
             PipelineRef(profile: "staging", region: "us-west-2", name: "web-staging"),
@@ -82,7 +82,7 @@ struct SettingsTests {
             PipelineRef(profile: "staging", region: "us-west-2", name: "web"),
         ]
 
-        #expect(PipelineStore.selection(selection, followingRegionsOf: catalogs) == [PipelineRef(profile: "staging", region: "us-west-2", name: "web")])
+        #expect(selection.following(regionsOf: catalogs) == [PipelineRef(profile: "staging", region: "us-west-2", name: "web")])
     }
 
     @Test func 언어는_시스템_설정을_따르거나_직접_고른다() {
@@ -112,9 +112,9 @@ struct SettingsTests {
         let refs = ["a", "b", "c", "d"].map { PipelineRef(profile: "sample", region: "ap-northeast-2", name: $0) }
         func names(_ selection: [PipelineRef]) -> [String] { selection.map(\.name) }
 
-        #expect(names(PipelineStore.selection(refs, moving: refs[3], to: refs[0])) == ["d", "a", "b", "c"])
-        #expect(names(PipelineStore.selection(refs, moving: refs[0], to: refs[2])) == ["b", "c", "a", "d"])
-        #expect(names(PipelineStore.selection(refs, moving: refs[1], to: refs[1])) == ["a", "b", "c", "d"])
+        #expect(names(refs.moving(refs[3], to: refs[0])) == ["d", "a", "b", "c"])
+        #expect(names(refs.moving(refs[0], to: refs[2])) == ["b", "c", "a", "d"])
+        #expect(names(refs.moving(refs[1], to: refs[1])) == ["a", "b", "c", "d"])
     }
 
     @Test func 리전_형식만_받는다() {

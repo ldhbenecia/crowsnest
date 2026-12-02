@@ -47,9 +47,9 @@ struct PollScheduleTests {
     }
 
     @Test func 정한_시간_넘게_입력이_없으면_자리_비움이고_0분이면_끈다() {
-        #expect(PipelineStore.isUserIdle(secondsSinceInput: 600, pauseMinutes: 10))
-        #expect(!PipelineStore.isUserIdle(secondsSinceInput: 599, pauseMinutes: 10))
-        #expect(!PipelineStore.isUserIdle(secondsSinceInput: 86_400, pauseMinutes: 0))
+        #expect(PollSchedule.isUserIdle(secondsSinceInput: 600, pauseMinutes: 10))
+        #expect(!PollSchedule.isUserIdle(secondsSinceInput: 599, pauseMinutes: 10))
+        #expect(!PollSchedule.isUserIdle(secondsSinceInput: 86_400, pauseMinutes: 0))
     }
 
     @Test func 닫혀_있을_때가_열어_둘_때보다_짧아지지_않고_최소값을_지킨다() {
