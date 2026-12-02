@@ -222,6 +222,8 @@ struct NotificationSettings: View {
             Section {
                 Toggle(L("소리", "Play sound"), isOn: setting(store, \.notificationSound))
                     .disabled(!store.configuration.notificationsEnabled)
+                Toggle(L("알림에 상태와 파이프라인 이름만 보이기", "Show only status and pipeline name"), isOn: setting(store, \.hidesNotificationDetails))
+                    .disabled(!store.configuration.notificationsEnabled)
                 HStack {
                     Text(L("배너 모양 · 집중 모드는 macOS 가 관리함", "Banner style and Focus are managed by macOS"))
                         .foregroundStyle(.secondary)

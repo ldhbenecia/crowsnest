@@ -13,6 +13,7 @@ struct SettingsTests {
         #expect(configuration.activePollIntervalSeconds == 10)
         #expect(configuration.notificationsEnabled)
         #expect(configuration.notifyOnRejection)
+        #expect(!configuration.hidesNotificationDetails)
     }
 
     @Test func 저장한_설정을_그대로_다시_읽는다() throws {

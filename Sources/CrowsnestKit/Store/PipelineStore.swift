@@ -575,8 +575,9 @@ final class PipelineStore {
         let previous = previousConditions.updateValue(condition, forKey: snapshot.ref)
         let previousExecutionId = previousExecutionIds[snapshot.ref]
         previousExecutionIds[snapshot.ref] = snapshot.execution?.id
-        guard let notification = DeployNotification.make(previous: previous, previousExecutionId: previousExecutionId, snapshot: snapshot),
-              configuration.allows(notification.kind) else { return }
+        guard let made = DeployNotification.make(previous: previous, previousExecutionId: previousExecutionId, snapshot: snapshot),
+              configuration.allows(made.kind) else { return }
+        let notification = configuration.hidesNotificationDetails ? made.withoutDetails : made
         logger.info("\(snapshot.ref.id, privacy: .private(mask: .hash)) \(condition.label, privacy: .public)")
         notifier?.post(
             title: notification.title,

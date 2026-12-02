@@ -13,6 +13,10 @@ struct DeployNotification: Equatable {
     let title: String
     let body: String
 
+    var withoutDetails: DeployNotification {  // 제목의 파이프라인 이름 · 상태만 남김
+        DeployNotification(kind: kind, title: title, body: "")
+    }
+
     /// 돌던 실행이 끝났거나 승인을 기다리기 시작했을 때만 — 앱을 켠 직후 첫 조회에선 안 울림
     /// 자리 비움 · 잠금으로 멈춘 사이 시작해서 끝난 실행은 돌고 있는 걸 못 봤어도 실행 ID 가 바뀐 걸로 알아봄
     static func make(previous: PipelineCondition?, previousExecutionId: String? = nil, snapshot: PipelineSnapshot) -> DeployNotification? {

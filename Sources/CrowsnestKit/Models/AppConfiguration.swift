@@ -18,6 +18,7 @@ struct AppConfiguration: Codable, Sendable, Equatable {
     var notifyOnApprovalRequest = true
     var notifyOnRejection = true
     var notificationSound = true
+    var hidesNotificationDetails = false  // 알림 본문의 커밋 메시지 · 승인자 · 프로필 이름을 빼고 패널에서만 보임 — 화면 공유 · 잠금 화면에 안 드러나게
 
     var language = AppLanguage.system
     var groupByProfile = false  // 패널에서 파이프라인을 프로필 소제목 아래로 묶음 — 롤을 여러 개 쓸 때 섞여 보이지 않게
@@ -52,6 +53,7 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         notifyOnApprovalRequest = try value(.notifyOnApprovalRequest, defaults.notifyOnApprovalRequest)
         notifyOnRejection = try value(.notifyOnRejection, defaults.notifyOnRejection)
         notificationSound = try value(.notificationSound, defaults.notificationSound)
+        hidesNotificationDetails = try value(.hidesNotificationDetails, defaults.hidesNotificationDetails)
         groupByProfile = try value(.groupByProfile, defaults.groupByProfile)
         checkForUpdates = try value(.checkForUpdates, defaults.checkForUpdates)
         // 모르는 값이면 파일 전체를 못 읽는 대신 시스템 언어로

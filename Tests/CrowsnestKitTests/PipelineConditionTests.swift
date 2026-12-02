@@ -131,4 +131,11 @@ struct DeployNotificationTests {
         #expect(DeployNotification.make(previous: .running(nil), snapshot: snapshot)
             == DeployNotification(kind: .failed, title: "web-prod 배포 실패", body: "Approve 단계에서 실패 · sample"))
     }
+
+    @Test func 상태와_이름만_보이기를_켜면_본문을_비운다() throws {
+        let snapshot = try snapshot("Failed", lastAction: failedBuild)
+
+        #expect(DeployNotification.make(previous: .running(nil), snapshot: snapshot)?.withoutDetails
+            == DeployNotification(kind: .failed, title: "web-prod 배포 실패", body: ""))
+    }
 }
