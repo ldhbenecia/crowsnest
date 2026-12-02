@@ -23,7 +23,10 @@ struct DeployNotification: Equatable {
         } else {
             previousExecutionId != nil && snapshot.execution?.id != previousExecutionId
         }
-        guard previous.isActive || isNewRun else { return nil }
+        // 실패 · 중지 · 반려된 실행을 재시도하면 실행 ID 는 그대로라 결과가 바뀐 걸로 알아봄
+        let isRetriedRun = previousExecutionId != nil && snapshot.execution?.id == previousExecutionId
+            && !previous.isActive && previous != .finished(.succeeded) && previous != snapshot.condition
+        guard previous.isActive || isNewRun || isRetriedRun else { return nil }
         let name = snapshot.ref.name
         let profile = snapshot.ref.profile
 

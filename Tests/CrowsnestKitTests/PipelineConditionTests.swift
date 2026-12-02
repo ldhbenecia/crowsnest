@@ -109,6 +109,13 @@ struct DeployNotificationTests {
         #expect(DeployNotification.make(previous: .neverRun, snapshot: snapshot)?.kind == .failed)
     }
 
+    @Test func 멈춘_사이_실패한_실행을_재시도해서_끝나도_알린다() throws {
+        let retried = try snapshot("Succeeded", lastAction: #"{ "status": "Succeeded" }"#)
+
+        #expect(DeployNotification.make(previous: .finished(.failed), previousExecutionId: "exec-1", snapshot: retried)?.kind == .succeeded)
+        #expect(DeployNotification.make(previous: .finished(.succeeded), previousExecutionId: "exec-1", snapshot: retried) == nil)
+    }
+
     @Test func 중지_중엔_안_알리고_중지되면_알린다() throws {
         let stopping = try snapshot("Stopping", lastAction: failedBuild)
         let stopped = try snapshot("Stopped", lastAction: failedBuild)
