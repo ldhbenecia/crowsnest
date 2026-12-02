@@ -48,8 +48,11 @@ cat >"$APP_BUNDLE/Contents/Info.plist" <<PLIST
 PLIST
 
 # 알림 권한이 번들 ID 에 붙어서 ad-hoc 으로라도 서명해 둠 — Apple 개발자 계정이 없어서 공증은 못 함
-# 하드닝 런타임 — 다른 프로세스가 DYLD 환경 변수 · 디버거로 코드를 넣어 메모리의 자격 증명을 읽지 못하게
-# 시스템 라이브러리만 링크하고 aws 는 별도 프로세스로 띄워서 entitlement 는 필요 없음
-codesign --force --sign - --options runtime --identifier "$BUNDLE_ID" "$APP_BUNDLE" >&2
+# 릴리스만 하드닝 런타임 — 다른 프로세스가 코드를 넣어 자격 증명을 읽지 못하게, 디버그 빌드는 디버거를 붙일 수 있게 뺌
+if [[ "$CONFIGURATION" == release ]]; then
+  codesign --force --sign - --options runtime --identifier "$BUNDLE_ID" "$APP_BUNDLE" >&2
+else
+  codesign --force --sign - --identifier "$BUNDLE_ID" "$APP_BUNDLE" >&2
+fi
 
 echo "$APP_BUNDLE"
