@@ -94,6 +94,7 @@ struct GeneralSettings: View {
     @State private var loginItem = LoginItem()
 
     private static let idleIntervals = [15, 30, 60, 120, 300]
+    private static let backgroundIntervals = [60, 120, 180, 300, 600]
     private static let activeIntervals = [5, 10, 15, 30]
 
     var body: some View {
@@ -132,12 +133,17 @@ struct GeneralSettings: View {
             }
 
             Section {
-                Picker(L("쉴 때", "When idle"), selection: setting(store, \.pollIntervalSeconds)) {
+                Picker(L("패널을 열어 두었을 때", "While the panel is open"), selection: setting(store, \.pollIntervalSeconds)) {
                     ForEach(Self.options(Self.idleIntervals, current: store.configuration.pollIntervalSeconds), id: \.self) {
                         Text(Self.describe(seconds: $0)).tag($0)
                     }
                 }
-                Picker(L("배포 중일 때", "While deploying"), selection: setting(store, \.activePollIntervalSeconds)) {
+                Picker(L("패널이 닫혀 있을 때", "While the panel is closed"), selection: setting(store, \.backgroundPollIntervalSeconds)) {
+                    ForEach(Self.options(Self.backgroundIntervals, current: store.configuration.backgroundPollIntervalSeconds), id: \.self) {
+                        Text(Self.describe(seconds: $0)).tag($0)
+                    }
+                }
+                Picker(L("배포 · 승인 대기 중일 때", "While deploying or awaiting approval"), selection: setting(store, \.activePollIntervalSeconds)) {
                     ForEach(Self.options(Self.activeIntervals, current: store.configuration.activePollIntervalSeconds), id: \.self) {
                         Text(Self.describe(seconds: $0)).tag($0)
                     }
@@ -146,7 +152,10 @@ struct GeneralSettings: View {
             } header: {
                 Text(L("갱신 주기", "Refresh Interval"))
             } footer: {
-                Text(L("화면이 꺼져 있거나 잠겨 있으면 갱신하지 않음", "Paused while the screen is off or locked"))
+                Text(L(
+                    "배포나 승인 대기가 있으면 패널과 상관없이 빠르게 갱신함. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때는 멈췄다가 깨어나면 바로 한 번 갱신함",
+                    "Refreshes quickly whenever something is deploying or awaiting approval. Pauses while the screen is off or locked or the Mac is asleep, then refreshes right after waking"
+                ))
                     .foregroundStyle(.secondary)
             }
         }

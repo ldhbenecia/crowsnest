@@ -21,9 +21,12 @@ struct PanelView: View {
         .environment(\.isPanelVisible, isVisible)
         .onAppear {
             isVisible = true
-            store.refreshIfStale()
+            store.panelDidOpen()
         }
-        .onDisappear { isVisible = false }
+        .onDisappear {
+            isVisible = false
+            store.panelDidClose()
+        }
     }
 
     private var header: some View {

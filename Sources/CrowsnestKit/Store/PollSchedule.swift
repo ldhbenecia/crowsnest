@@ -1,0 +1,31 @@
+import Foundation
+
+/// 다음 조회까지 기다릴 시간 — 주기는 여기 한 곳에서만 정함
+struct PollSchedule {
+    /// 인증 만료 · 오프라인이면 전부 같은 이유로 실패하니 천천히 — 새로고침 버튼으로 바로 다시 볼 수 있음
+    static let allFailingSeconds = 300
+    /// 설정 파일에 너무 작은 값을 적어도 AWS 를 몰아서 부르지 않게
+    static let minimumSeconds = 5
+
+    let conditions: [PipelineCondition]
+    let isPanelOpen: Bool
+    let isLowPowerMode: Bool
+    let configuration: AppConfiguration
+
+    var seconds: Int {
+        let base: Int
+        if !conditions.isEmpty && conditions.allSatisfy(\.isUnavailable) {
+            base = Self.allFailingSeconds
+        } else if conditions.contains(where: \.isActive) {
+            base = configuration.activePollIntervalSeconds
+        } else if isPanelOpen {
+            base = configuration.pollIntervalSeconds
+        } else {
+            // 패널을 볼 때보다 짧아지면 안 됨
+            base = max(configuration.backgroundPollIntervalSeconds, configuration.pollIntervalSeconds)
+        }
+        // 저전력 모드면 배터리를 아끼라는 뜻이라 두 배로 늘림
+        let multiplier = configuration.slowDownInLowPowerMode && isLowPowerMode ? 2 : 1
+        return max(Self.minimumSeconds, base) * multiplier
+    }
+}

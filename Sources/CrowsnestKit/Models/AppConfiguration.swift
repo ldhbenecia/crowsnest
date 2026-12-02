@@ -8,9 +8,12 @@ struct AppConfiguration: Codable, Sendable, Equatable {
     var hiddenProfiles: [String] = []
     /// 비워두면 brew · 기본 설치 경로에서 찾음
     var awsCLIPath: String?
+    /// 패널을 열어 보고 있을 때의 갱신 주기
     var pollIntervalSeconds = 30
-    /// 진행 중인 실행이 하나라도 있을 때의 갱신 주기
+    /// 진행 중 · 승인 대기인 실행이 하나라도 있을 때의 갱신 주기
     var activePollIntervalSeconds = 10
+    /// 패널이 닫혀 있고 돌고 있는 실행도 없을 때 — 아무도 안 보는 동안 AWS 호출을 줄이려고 길게. 패널을 열면 바로 갱신함
+    var backgroundPollIntervalSeconds = 180
     var slowDownInLowPowerMode = true
 
     var notificationsEnabled = true
@@ -44,6 +47,7 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         awsCLIPath = try container.decodeIfPresent(String.self, forKey: .awsCLIPath)
         pollIntervalSeconds = try value(.pollIntervalSeconds, defaults.pollIntervalSeconds)
         activePollIntervalSeconds = try value(.activePollIntervalSeconds, defaults.activePollIntervalSeconds)
+        backgroundPollIntervalSeconds = try value(.backgroundPollIntervalSeconds, defaults.backgroundPollIntervalSeconds)
         slowDownInLowPowerMode = try value(.slowDownInLowPowerMode, defaults.slowDownInLowPowerMode)
         notificationsEnabled = try value(.notificationsEnabled, defaults.notificationsEnabled)
         notifyOnSuccess = try value(.notifyOnSuccess, defaults.notifyOnSuccess)

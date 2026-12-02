@@ -54,11 +54,14 @@ final class PipelineStore {
     @ObservationIgnored private let notifier: Notifier?
     @ObservationIgnored private var previousConditions: [PipelineRef: PipelineCondition] = [:]
     /// 이걸 취소하면 폴링 루프가 기다리지 않고 바로 다음 갱신으로 넘어감
-    @ObservationIgnored private var pendingSleep: Task<Void, Never>?
+    @ObservationIgnored private var pendingSleep: Task<Bool, Never>?
     /// 갱신 도중에 들어온 요청 — 끝나자마자 한 번 더 돌게
     @ObservationIgnored private var isRefreshRequested = false
-    /// 화면이 꺼졌거나 잠겼을 때 — 아무도 안 보니 폴링을 멈춤
-    @ObservationIgnored private var isSuspended = false
+    /// 화면 꺼짐 · 잠금 · 시스템 잠자기 — 하나라도 남아 있으면 아무도 안 보니 폴링을 멈춤
+    /// 이유마다 따로 둠 — 잠긴 채 화면만 켜졌을 때 다시 돌지 않게
+    @ObservationIgnored private var suspendReasons: Set<SuspendReason> = []
+    /// 패널이 닫혀 있으면 쉴 때 주기를 길게 잡음
+    @ObservationIgnored private var isPanelOpen = false
     @ObservationIgnored private var isCatalogReloadPending = false
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var lastUpdateCheck: Date?
@@ -149,7 +152,8 @@ final class PipelineStore {
         // 알림 · 소리 같은 건 다음 조회를 기다려도 됨 — 바로 조회하는 건 결과가 달라지는 설정만
         if pathChanged || regionsChanged || updated.hiddenProfiles != previous.hiddenProfiles
             || updated.pollIntervalSeconds != previous.pollIntervalSeconds
-            || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds {
+            || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds
+            || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds {
             requestRefresh()
         }
     }
@@ -191,12 +195,21 @@ final class PipelineStore {
     }
 
     /// 패널을 열 때 — 방금 갱신했으면 안 깨움
-    func refreshIfStale() {
+    func panelDidOpen() {
+        isPanelOpen = true
         let isFresh = lastRefreshedAt.map { Date.now.timeIntervalSince($0) < 5 } ?? false
-        if !isFresh {
+        if isFresh {
+            // 방금 닫힌 채로 긴 대기에 들어갔을 수 있어서 열어 둔 동안의 주기로 다시 잡음
+            reschedule()
+        } else {
             requestRefresh()
         }
         checkForUpdateIfDue()
+    }
+
+    /// 지금 기다리는 짧은 주기는 그대로 두고 다음 대기부터 길게 — 닫자마자 다시 조회할 이유는 없음
+    func panelDidClose() {
+        isPanelOpen = false
     }
 
     /// 안내는 패널에만 뜨니 패널을 열 때만, 하루 한 번 — 따로 깨어나는 타이머를 두지 않음
@@ -395,41 +408,71 @@ final class PipelineStore {
     }
 
     /// 갱신은 이 루프에서만 함 — 다른 곳은 requestRefresh 로 대기만 깨움
+    /// 대기가 깨면 갱신 여부를 다시 따짐 — 패널을 연 것처럼 주기만 바뀐 경우엔 남은 시간만큼 더 기다림
     private func startPolling() {
         Task {
+            var lastPolledAt = Date.distantPast
             while true {
-                if isSuspended {
-                    await wait(for: .seconds(3600))
+                if !suspendReasons.isEmpty {
+                    // 잠금 해제 같은 알림을 놓쳐 영영 멈춰 있지 않게, 한 시간을 다 기다렸으면 다시 돌기 시작함
+                    if await wait(for: .seconds(3600)) {
+                        logger.info("한 시간째 멈춤 상태라 폴링을 다시 시작함")
+                        suspendReasons.removeAll()
+                    }
                     continue
                 }
-                isRefreshRequested = false
-                await refresh()
-                guard !isRefreshRequested else { continue }
-                await wait(for: pollInterval)
+                let remaining = lastPolledAt.addingTimeInterval(TimeInterval(pollSeconds)).timeIntervalSinceNow
+                if isRefreshRequested || remaining <= 0 {
+                    isRefreshRequested = false
+                    lastPolledAt = .now
+                    await refresh()
+                } else {
+                    await wait(for: .seconds(remaining))
+                }
             }
         }
     }
 
+    /// 다음 갱신 시각을 다시 계산하게 대기만 깨움 — 갱신은 주기가 됐을 때만
+    private func reschedule() {
+        pendingSleep?.cancel()
+    }
+
     /// requestRefresh 가 취소하면 바로 깸 — 여유 시간을 줘서 시스템이 다른 깨어남과 묶어 처리하게 함
-    private func wait(for interval: Duration) async {
-        let sleep = Task { _ = try? await Task.sleep(for: interval, tolerance: interval / 5) }
+    /// 끝까지 기다렸으면 true
+    @discardableResult
+    private func wait(for interval: Duration) async -> Bool {
+        let sleep = Task { (try? await Task.sleep(for: interval, tolerance: interval / 5)) != nil }
         pendingSleep = sleep
-        await sleep.value
+        return await sleep.value
+    }
+
+    private enum SuspendReason {
+        case screenAsleep, screenLocked, systemAsleep, sessionInactive
     }
 
     /// 화면이 꺼진 동안 끝난 배포는 깨어나자마자 한 번 조회해서 그때 알림
     private func observeScreenAndSession() {
-        let changes: [(Notification.Name, isSuspended: Bool)] = [
-            (NSWorkspace.screensDidSleepNotification, true),
-            (NSWorkspace.sessionDidResignActiveNotification, true),
-            (NSWorkspace.screensDidWakeNotification, false),
-            (NSWorkspace.sessionDidBecomeActiveNotification, false),
+        let workspace = NSWorkspace.shared.notificationCenter
+        let changes: [(NotificationCenter, Notification.Name, SuspendReason, isSuspended: Bool)] = [
+            (workspace, NSWorkspace.screensDidSleepNotification, .screenAsleep, true),
+            (workspace, NSWorkspace.screensDidWakeNotification, .screenAsleep, false),
+            (workspace, NSWorkspace.willSleepNotification, .systemAsleep, true),
+            (workspace, NSWorkspace.didWakeNotification, .systemAsleep, false),
+            (workspace, NSWorkspace.sessionDidResignActiveNotification, .sessionInactive, true),
+            (workspace, NSWorkspace.sessionDidBecomeActiveNotification, .sessionInactive, false),
+            // 화면 잠금은 공개 알림이 이것뿐 — 잠근 채 화면만 켜 둔 동안에도 멈추려고
+            (DistributedNotificationCenter.default(), Notification.Name("com.apple.screenIsLocked"), .screenLocked, true),
+            (DistributedNotificationCenter.default(), Notification.Name("com.apple.screenIsUnlocked"), .screenLocked, false),
         ]
-        for (name, isSuspended) in changes {
-            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in
+        for (center, name, reason, isSuspended) in changes {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
-                    self.isSuspended = isSuspended
-                    if !isSuspended { self.requestRefresh() }
+                    if isSuspended {
+                        self.suspendReasons.insert(reason)
+                    } else if self.suspendReasons.remove(reason) != nil, self.suspendReasons.isEmpty {
+                        self.requestRefresh()
+                    }
                 }
             }
         }
@@ -485,16 +528,12 @@ final class PipelineStore {
         )
     }
 
-    private var pollInterval: Duration {
-        let current = Array(snapshots.values)
-        // 인증 만료 · 오프라인이면 전부 같은 이유로 실패하니 천천히 — 새로고침 버튼으로 바로 다시 볼 수 있음
-        if !current.isEmpty && current.allSatisfy({ $0.failureReason != nil }) {
-            return .seconds(300)
-        }
-        let isAnyRunning = current.contains { $0.condition.isActive }
-        let seconds = isAnyRunning ? configuration.activePollIntervalSeconds : configuration.pollIntervalSeconds
-        // 저전력 모드면 배터리를 아끼라는 뜻이라 두 배로 늘림
-        let multiplier = configuration.slowDownInLowPowerMode && ProcessInfo.processInfo.isLowPowerModeEnabled ? 2 : 1
-        return .seconds(max(5, seconds) * multiplier)
+    private var pollSeconds: Int {
+        PollSchedule(
+            conditions: orderedSnapshots.map(\.condition),
+            isPanelOpen: isPanelOpen,
+            isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            configuration: configuration
+        ).seconds
     }
 }
