@@ -180,7 +180,8 @@ struct PipelineSnapshot: Sendable, Equatable {
         }
         guard let execution else { return .neverRun }
         switch execution.status {
-        case .inProgress:
+        // 중지 중도 돌고 있는 걸로 봄 — 끝난 걸로 보면 "중지 중" 알림이 나가고 정작 "중지됨" 은 안 나감
+        case .inProgress, .stopping:
             return .running(nil)
         case .failed:
             let failedActions = currentFailedActions

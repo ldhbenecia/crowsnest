@@ -109,6 +109,15 @@ struct DeployNotificationTests {
         #expect(DeployNotification.make(previous: .neverRun, snapshot: snapshot)?.kind == .failed)
     }
 
+    @Test func 중지_중엔_안_알리고_중지되면_알린다() throws {
+        let stopping = try snapshot("Stopping", lastAction: failedBuild)
+        let stopped = try snapshot("Stopped", lastAction: failedBuild)
+
+        #expect(stopping.condition == .running(nil))
+        #expect(DeployNotification.make(previous: .running(nil), snapshot: stopping) == nil)
+        #expect(DeployNotification.make(previous: stopping.condition, snapshot: stopped)?.kind == .stopped)
+    }
+
     @Test func 실패는_어느_단계에서_실패했는지_알린다() throws {
         let snapshot = try snapshot("Failed", lastAction: failedBuild)
 
