@@ -11,10 +11,10 @@ enum SettingsWindow {
         let store = PipelineStore.shared
         let tabs = NSTabViewController()
         tabs.tabStyle = .toolbar
-        tabs.addTabViewItem(tab({ L("일반", "General") }, symbol: "gearshape", LanguageScope(store: store) { GeneralSettings(store: store) }))
-        tabs.addTabViewItem(tab({ L("알림", "Notifications") }, symbol: "bell", LanguageScope(store: store) { NotificationSettings(store: store) }))
+        tabs.addTabViewItem(tab({ L("일반", "General") }, symbol: "gearshape") { GeneralSettings(store: store) })
+        tabs.addTabViewItem(tab({ L("알림", "Notifications") }, symbol: "bell") { NotificationSettings(store: store) })
         // 프로필이 많으면 끝없이 길어져서 이 탭만 높이를 묶고 안에서 스크롤
-        tabs.addTabViewItem(tab({ "AWS" }, symbol: "cloud", maximumHeight: 560, LanguageScope(store: store) { AWSSettings(store: store) }))
+        tabs.addTabViewItem(tab({ "AWS" }, symbol: "cloud", maximumHeight: 560) { AWSSettings(store: store) })
         // 만드는 중인 tabs 를 직접 넘김 — relabel 이 static tabs 를 다시 읽으면 아직 초기화 중이라 앱이 죽음
         relabel(tabs)
         observeLanguage(of: tabs, from: store.configuration.language)
@@ -48,19 +48,20 @@ enum SettingsWindow {
             item.viewController?.title = label()
         }
         // 열려 있는 창 제목은 탭을 바꿔야 갱신돼서 지금 탭 이름으로 바로 맞춤
-        if let selected = tabs.tabViewItems[safe: tabs.selectedTabViewItemIndex] {
+        if let selected = tabs.tabView.selectedTabViewItem {
             tabs.view.window?.title = selected.label
         }
     }
 
     /// 탭마다 내용 높이가 달라서 창이 탭을 바꿀 때 그 높이로 맞춰짐
+    /// 언어를 바꾸면 탭 내용을 다시 그리게 여기서 LanguageScope 로 감쌈 — 탭을 더할 때 빠뜨리지 않게
     private static func tab(
         _ label: @escaping () -> String,
         symbol: String,
         maximumHeight: CGFloat? = nil,
-        _ content: some View
+        @ViewBuilder _ content: () -> some View
     ) -> NSTabViewItem {
-        let sized = content
+        let sized = LanguageScope(store: PipelineStore.shared, content: content)
             .frame(width: width)
             .frame(maxHeight: maximumHeight)
             .fixedSize(horizontal: false, vertical: maximumHeight == nil)
@@ -73,18 +74,28 @@ enum SettingsWindow {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
-    }
-}
-
 @MainActor
 private func setting<Value>(_ store: PipelineStore, _ keyPath: WritableKeyPath<AppConfiguration, Value>) -> Binding<Value> {
     Binding(
         get: { store.configuration[keyPath: keyPath] },
         set: { newValue in store.updateConfiguration { $0[keyPath: keyPath] = newValue } }
     )
+}
+
+/// 설명 글 + 오른쪽 버튼 행 — 세 탭의 같은 모양을 한 곳에서
+private struct SettingsActionRow: View {
+    let text: String
+    let button: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(text)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button(button, action: action)
+        }
+    }
 }
 
 /// 섹션 각주 — Form 은 각주를 내용 폭만큼만 잡아서 가운데로 떠 보여서 왼쪽에 붙임
@@ -126,12 +137,11 @@ struct GeneralSettings: View {
                 }
                 Toggle(L("로그인할 때 자동으로 실행", "Open at login"), isOn: Binding(get: { loginItem.isEnabled }, set: { loginItem.setEnabled($0) }))
                 if loginItem.needsApproval {
-                    HStack {
-                        Text(L("시스템 설정에서 허용해야 켜짐", "Requires approval in System Settings"))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button(L("로그인 항목 열기", "Open Login Items"), action: loginItem.openSystemSettings)
-                    }
+                    SettingsActionRow(
+                        text: L("시스템 설정에서 허용해야 켜짐", "Requires approval in System Settings"),
+                        button: L("로그인 항목 열기", "Open Login Items"),
+                        action: loginItem.openSystemSettings
+                    )
                 }
                 if let errorMessage = loginItem.errorMessage {
                     Text(errorMessage)
@@ -150,25 +160,11 @@ struct GeneralSettings: View {
             }
 
             Section {
-                Picker(L("패널을 열어 두었을 때", "While the panel is open"), selection: setting(store, \.pollIntervalSeconds)) {
-                    ForEach(Self.options(Self.idleIntervals, current: store.configuration.pollIntervalSeconds), id: \.self) {
-                        Text(Self.describe(seconds: $0)).tag($0)
-                    }
-                }
-                Picker(L("패널이 닫혀 있을 때", "While the panel is closed"), selection: setting(store, \.backgroundPollIntervalSeconds)) {
-                    ForEach(Self.options(Self.backgroundIntervals, current: store.configuration.backgroundPollIntervalSeconds), id: \.self) {
-                        Text(Self.describe(seconds: $0)).tag($0)
-                    }
-                }
-                Picker(L("배포 · 승인 대기 중일 때", "While deploying or awaiting approval"), selection: setting(store, \.activePollIntervalSeconds)) {
-                    ForEach(Self.options(Self.activeIntervals, current: store.configuration.activePollIntervalSeconds), id: \.self) {
-                        Text(Self.describe(seconds: $0)).tag($0)
-                    }
-                }
-                Picker(L("자리를 비우면 멈춤", "Pause when away"), selection: setting(store, \.idlePauseMinutes)) {
-                    ForEach(Self.options(Self.idlePauseMinutes, current: store.configuration.idlePauseMinutes), id: \.self) { minutes in
-                        Text(minutes == 0 ? L("안 멈춤", "Never") : L("\(minutes)분 동안 입력이 없으면", "After \(minutes) minutes without input")).tag(minutes)
-                    }
+                choicePicker(L("패널을 열어 두었을 때", "While the panel is open"), \.pollIntervalSeconds, Self.idleIntervals, label: Self.describe(seconds:))
+                choicePicker(L("패널이 닫혀 있을 때", "While the panel is closed"), \.backgroundPollIntervalSeconds, Self.backgroundIntervals, label: Self.describe(seconds:))
+                choicePicker(L("배포 · 승인 대기 중일 때", "While deploying or awaiting approval"), \.activePollIntervalSeconds, Self.activeIntervals, label: Self.describe(seconds:))
+                choicePicker(L("자리를 비우면 멈춤", "Pause when away"), \.idlePauseMinutes, Self.idlePauseMinutes) { minutes in
+                    minutes == 0 ? L("안 멈춤", "Never") : L("\(minutes)분 동안 입력이 없으면", "After \(minutes) minutes without input")
                 }
                 Toggle(L("저전력 모드에서는 두 배로 천천히", "Refresh half as often in Low Power Mode"), isOn: setting(store, \.slowDownInLowPowerMode))
             } header: {
@@ -189,8 +185,17 @@ struct GeneralSettings: View {
     }
 
     /// 설정 파일에 목록에 없는 값을 적어뒀어도 선택지에 보이게
-    private static func options(_ presets: [Int], current: Int) -> [Int] {
-        presets.contains(current) ? presets : (presets + [current]).sorted()
+    private func choicePicker(
+        _ title: String,
+        _ keyPath: WritableKeyPath<AppConfiguration, Int>,
+        _ presets: [Int],
+        label: @escaping (Int) -> String
+    ) -> some View {
+        let current = store.configuration[keyPath: keyPath]
+        let options = presets.contains(current) ? presets : (presets + [current]).sorted()
+        return Picker(title, selection: setting(store, keyPath)) {
+            ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+        }
     }
 
     private static func describe(seconds: Int) -> String {
@@ -224,14 +229,12 @@ struct NotificationSettings: View {
                     .disabled(!store.configuration.notificationsEnabled)
                 Toggle(L("알림에 상태와 파이프라인 이름만 보이기", "Show only status and pipeline name"), isOn: setting(store, \.hidesNotificationDetails))
                     .disabled(!store.configuration.notificationsEnabled)
-                HStack {
-                    Text(L("배너 모양 · 집중 모드는 macOS 가 관리함", "Banner style and Focus are managed by macOS"))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L("시스템 알림 설정", "Notification Settings")) {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(BuildInfo.bundleIdentifier)") {
-                            NSWorkspace.shared.open(url)
-                        }
+                SettingsActionRow(
+                    text: L("배너 모양 · 집중 모드는 macOS 가 관리함", "Banner style and Focus are managed by macOS"),
+                    button: L("시스템 알림 설정", "Notification Settings")
+                ) {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(BuildInfo.bundleIdentifier)") {
+                        NSWorkspace.shared.open(url)
                     }
                 }
             }
@@ -260,7 +263,7 @@ struct AWSSettings: View {
 
             Section {
                 Picker(L("기본 리전", "Default region"), selection: setting(store, \.defaultRegion)) {
-                    RegionOptions(current: store.configuration.defaultRegion)
+                    RegionOptions(current: store.configuration.defaultRegion) { $0 }
                 }
             } footer: {
                 SettingsFooter(L("aws configure 에 region 이 없는 프로필(SSO 전용 등)에 씀", "Used for profiles without a region in aws configure (e.g. SSO-only)"))
@@ -269,13 +272,11 @@ struct AWSSettings: View {
             ProfileSettings(store: store)
 
             Section {
-                HStack {
-                    Text(L("모든 설정은 config.json 에 저장됨", "All settings are stored in config.json"))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L("Finder 에서 보기", "Show in Finder")) {
-                        NSWorkspace.shared.activateFileViewerSelecting([AppConfiguration.fileURL])
-                    }
+                SettingsActionRow(
+                    text: L("모든 설정은 config.json 에 저장됨", "All settings are stored in config.json"),
+                    button: L("Finder 에서 보기", "Show in Finder")
+                ) {
+                    NSWorkspace.shared.activateFileViewerSelecting([AppConfiguration.fileURL])
                 }
             }
         }
@@ -332,7 +333,7 @@ private struct ProfileSettings: View {
                         let followed = store.configuration.followedRegion(configured: catalog.configuredRegion)  // 칸이 좁아서 리전 값만 괄호로
                         Text(L("aws configure 따름 (\(followed))", "From aws configure (\(followed))")).tag(String?.none)
                         Divider()
-                        RegionOptions(current: override, asOptional: true)
+                        RegionOptions(current: override) { String?.some($0) }
                     }
                     .labelsHidden()
                     .fixedSize()
@@ -547,9 +548,9 @@ private struct AWSCLIPathRow: View {
 }
 
 /// 설정 파일에 목록에 없는 리전을 적어뒀어도 선택지에 보이게
-private struct RegionOptions: View {
+private struct RegionOptions<Tag: Hashable>: View {
     let current: String?
-    var asOptional = false
+    let tag: (String) -> Tag  // Picker 선택 타입에 맞춤 — 덮어쓰기 Picker 는 String?
 
     private var codes: [String] {
         let known = AWSRegion.known.map(\.code)
@@ -559,11 +560,7 @@ private struct RegionOptions: View {
 
     var body: some View {
         ForEach(codes, id: \.self) { code in
-            if asOptional {
-                Text(AWSRegion.label(code)).tag(String?.some(code))
-            } else {
-                Text(AWSRegion.label(code)).tag(code)
-            }
+            Text(AWSRegion.label(code)).tag(tag(code))
         }
     }
 }
