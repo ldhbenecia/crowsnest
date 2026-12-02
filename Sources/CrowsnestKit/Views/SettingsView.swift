@@ -243,15 +243,17 @@ struct AWSSettings: View {
 
     var body: some View {
         Form {
-            Section {
-                AWSCLIPathRow(store: store)
-            } header: {
-                Text("aws CLI")
-            } footer: {
-                SettingsFooter(L(
-                    "프로필 · 자격 증명을 읽을 때만 씀. 파이프라인은 앱이 API 로 직접 조회함",
-                    "Only reads profiles and credentials. Pipelines come from the API."
-                ))
+            if store.isAWSCLIMissing {
+                Section {
+                    AWSCLIPathRow(store: store)
+                } header: {
+                    Text("aws CLI")
+                } footer: {
+                    SettingsFooter(L(
+                        "프로필 · 자격 증명을 읽을 때만 씀. 파이프라인은 앱이 API 로 직접 조회함",
+                        "Only reads profiles and credentials. Pipelines come from the API."
+                    ))
+                }
             }
 
             Section {
@@ -488,7 +490,7 @@ struct AddRoleProfileSheet: View {
     }
 }
 
-/// 쓰는 aws 경로 — 직접 칠 일 없이 Finder 에서 고르고, 자동으로 찾기로 되돌림
+/// aws 를 못 찾았을 때만 보임 — 직접 칠 일 없이 Finder 에서 고르고, 자동으로 찾기로 되돌림
 private struct AWSCLIPathRow: View {
     let store: PipelineStore
     @State private var pickError: String?
@@ -499,13 +501,13 @@ private struct AWSCLIPathRow: View {
         LabeledContent {
             HStack(spacing: 8) {
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(store.awsCLIPath ?? L("못 찾음", "Not found"))
-                        .foregroundStyle(store.awsCLIPath == nil ? .orange : .primary)
+                    Text(store.configuration.awsCLIPath ?? L("못 찾음", "Not found"))
+                        .foregroundStyle(.orange)
                         .lineLimit(1)
                         .truncationMode(.head)
                     Text(isCustom
-                        ? L("직접 고른 경로", "Chosen manually")
-                        : L("brew · 기본 경로에서 자동으로 찾음", "Found automatically in Homebrew or default paths"))
+                        ? L("고른 경로에 파일이 없음", "No file at the chosen path")
+                        : L("brew · 기본 경로에 없음", "Not in Homebrew or default paths"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

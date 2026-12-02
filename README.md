@@ -117,7 +117,7 @@ Open **Settings** from the `···` menu in the panel header, or press ⌘, whil
 
 - **General** — language, open at login, group the panel by AWS profile (role), check for updates, refresh intervals (panel open, panel closed, while deploying or awaiting approval), slow down in Low Power Mode.
 - **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected) and toggle the sound.
-- **AWS** — the `aws` executable in use, default region, and for every profile whether to show it and which region to use.
+- **AWS** — the `aws` executable (shown only when it can't be found), default region, and for every profile whether to show it and which region to use.
 
 ### Multiple roles
 
