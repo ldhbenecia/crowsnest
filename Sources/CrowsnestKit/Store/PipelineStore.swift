@@ -527,6 +527,10 @@ final class PipelineStore {
                 }
             }
         }
+        // 저전력 모드를 켜고 끄면 지금 잡힌 대기부터 새 주기로 — 아무 스레드에서나 와서 main 큐로 받음
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { self.reschedule() }
+        }
     }
 
     private func refresh() async {
