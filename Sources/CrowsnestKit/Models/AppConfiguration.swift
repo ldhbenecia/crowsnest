@@ -35,8 +35,10 @@ struct AppConfiguration: Codable, Sendable, Equatable {
             try container.decodeIfPresent(Value.self, forKey: key) ?? fallback
         }
         let defaults = AppConfiguration()
+        // 리전은 URL 호스트와 프로필 추가 때 ~/.aws/config 로 들어가서 줄바꿈 같은 게 섞인 값은 버림
         defaultRegion = try value(.defaultRegion, defaults.defaultRegion)
-        regionOverrides = try value(.regionOverrides, defaults.regionOverrides)
+        if !AWSRegion.isValid(defaultRegion) { defaultRegion = defaults.defaultRegion }
+        regionOverrides = try value(.regionOverrides, defaults.regionOverrides).filter { AWSRegion.isValid($0.value) }
         hiddenProfiles = try value(.hiddenProfiles, defaults.hiddenProfiles)
         awsCLIPath = try container.decodeIfPresent(String.self, forKey: .awsCLIPath)
         pollIntervalSeconds = try value(.pollIntervalSeconds, defaults.pollIntervalSeconds)

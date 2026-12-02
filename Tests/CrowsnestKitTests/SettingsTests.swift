@@ -68,6 +68,15 @@ struct SettingsTests {
         #expect(!Localization.prefersKorean(.english, preferredLanguages: ["ko-KR"]))
     }
 
+    @Test func 리전_형식이_아닌_값은_버린다() throws {
+        let file = #"{ "defaultRegion": "us-east-1\n[profile x]", "regionOverrides": { "a": "eu-west-1", "b": "ap-northeast-2\ncredential_process = /usr/bin/true" } }"#
+
+        let configuration = try JSONDecoder().decode(AppConfiguration.self, from: Data(file.utf8))
+
+        #expect(configuration.defaultRegion == AppConfiguration().defaultRegion)
+        #expect(configuration.regionOverrides == ["a": "eu-west-1"])
+    }
+
     @Test func 모르는_언어_값은_시스템_설정으로_읽는다() throws {
         let configuration = try JSONDecoder().decode(AppConfiguration.self, from: Data(#"{ "language": "fr" }"#.utf8))
 

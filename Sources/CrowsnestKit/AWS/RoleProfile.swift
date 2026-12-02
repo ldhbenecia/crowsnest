@@ -50,6 +50,11 @@ struct RoleProfile: Sendable, Equatable {
         return nil
     }
 
+    /// 한 줄 값만 — 앞 - 는 aws 가 옵션으로 읽음
+    static func isSafeConfigValue(_ value: String) -> Bool {
+        !value.isEmpty && !value.hasPrefix("-") && value.unicodeScalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+
     /// aws configure set 으로 쓸 키와 값 — 순서대로 씀
     func settings(base: BaseSettings) -> [(key: String, value: String)] {
         var settings: [(key: String, value: String)] = []
@@ -87,7 +92,12 @@ extension AWSCommandLine {
         guard try await !profileNames().contains(profile.name) else {
             throw AWSError(profile: nil, kind: .other, detail: RoleProfile.duplicateNameMessage)
         }
-        for setting in profile.settings(base: base) {
+        let settings = profile.settings(base: base)
+        // 기준 프로필 · config.json 에서 온 값도 같이 쓰임 — 줄바꿈이 섞이면 aws 가 그대로 써서 다른 프로필 블록이 생김
+        guard settings.allSatisfy({ RoleProfile.isSafeConfigValue($0.value) }) else {
+            throw AWSError(profile: nil, kind: .other, detail: L("기준 프로필 설정에 쓸 수 없는 값이 있음", "The base profile has a value that can't be copied"))
+        }
+        for setting in settings {
             _ = try await run(["configure", "set", setting.key, setting.value, "--profile", profile.name], profile: profile.name)
         }
     }

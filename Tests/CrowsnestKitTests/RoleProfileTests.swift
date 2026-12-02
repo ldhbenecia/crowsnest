@@ -48,4 +48,11 @@ struct RoleProfileTests {
         #expect(ssoRole.validationError(existingProfiles: ["base"]) == nil)
         #expect(assumedRole.validationError(existingProfiles: ["base"]) == nil)
     }
+
+    @Test func 기준_프로필에서_가져온_값도_한_줄만_쓴다() {
+        #expect(RoleProfile.isSafeConfigValue("https://example.awsapps.com/start"))
+        #expect(!RoleProfile.isSafeConfigValue("ap-northeast-2\n[profile x]"))
+        #expect(!RoleProfile.isSafeConfigValue("--debug"))
+        #expect(!RoleProfile.isSafeConfigValue(""))
+    }
 }
