@@ -41,15 +41,19 @@ actor CredentialCache {
     private static let failureLifetime: TimeInterval = 5 * 60  // SSO 가 만료되면 로그인할 때까지 계속 실패하니 그동안 aws 를 다시 띄우지 않음
 
     private let cli: AWSCommandLine
+    private let readStamp: @Sendable () -> AWSConfigStamp
+    private var stamp: AWSConfigStamp?
     private var entries: [String: Entry] = [:]
     private var failures: [String: (error: any Error, retryAfter: Date)] = [:]
     private var pending: [String: Task<AWSCredentials, any Error>] = [:]
 
-    init(cli: AWSCommandLine) {
+    init(cli: AWSCommandLine, readStamp: @escaping @Sendable () -> AWSConfigStamp = { AWSConfigStamp.current() }) {
         self.cli = cli
+        self.readStamp = readStamp
     }
 
     func credentials(for profile: String) async throws -> AWSCredentials {
+        forgetAllIfConfigChanged()
         if let entry = entries[profile], entry.refreshAfter > .now {
             return entry.credentials
         }
@@ -65,18 +69,35 @@ actor CredentialCache {
             return try JSONDecoder().decode(AWSCredentials.self, from: output)
         }
         pending[profile] = task
-        defer { pending[profile] = nil }
+        // 받는 사이 설정 파일이 바뀌었으면 옛 설정으로 받은 결과라 이번 호출에만 쓰고 기억하지 않음
+        let requestedStamp = stamp
+        defer { if pending[profile] == task { pending[profile] = nil } }
         do {
             let credentials = try await task.value
+            guard stamp == requestedStamp else { return credentials }
             let refreshAfter = credentials.expiration.map { $0.addingTimeInterval(-Self.expirationMargin) }
                 ?? Date.now.addingTimeInterval(Self.staticKeyLifetime)
             entries[profile] = Entry(credentials: credentials, refreshAfter: refreshAfter)
             failures[profile] = nil
             return credentials
         } catch {
-            failures[profile] = (error, Date.now.addingTimeInterval(Self.failureLifetime))
+            if stamp == requestedStamp {
+                failures[profile] = (error, Date.now.addingTimeInterval(Self.failureLifetime))
+            }
             throw error
         }
+    }
+
+    /// sso_account_id · 롤을 바꿨는데 예전 계정 키를 만료까지 쓰지 않게 — 파일이 바뀌면 받아 둔 키 · 실패 기억을 전부 버림
+    private func forgetAllIfConfigChanged() {
+        let current = readStamp()
+        guard current != stamp else { return }
+        if stamp != nil {
+            entries.removeAll()
+            failures.removeAll()
+            pending.removeAll()
+        }
+        stamp = current
     }
 
     /// 서버가 토큰을 거절했을 때 — 다음 요청에서 새로 받음
