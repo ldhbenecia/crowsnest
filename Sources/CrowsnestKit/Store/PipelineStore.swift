@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import os
 
-private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.ldhbenecia.crowsnest", category: "store")
+private let logger = Logger(subsystem: BuildInfo.bundleIdentifier, category: "store")
 
 @MainActor
 @Observable
@@ -189,7 +189,7 @@ final class PipelineStore {
         notifier?.post(
             title: L("Crowsnest 테스트 알림", "Crowsnest test notification"),
             body: L("배포가 끝나면 이렇게 알려줌", "This is how deployments will be announced"),
-            link: URL(string: "https://github.com/ldhbenecia/crowsnest")!,
+            link: BuildInfo.repositoryURL,
             playsSound: configuration.notificationSound
         )
     }

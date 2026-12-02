@@ -229,8 +229,7 @@ struct NotificationSettings: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button(L("시스템 알림 설정", "Notification Settings")) {
-                        let identifier = Bundle.main.bundleIdentifier ?? "com.ldhbenecia.crowsnest"
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(identifier)") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(BuildInfo.bundleIdentifier)") {
                             NSWorkspace.shared.open(url)
                         }
                     }

@@ -86,6 +86,11 @@ struct AWSCommandLine: Sendable {
         return output.flatMap { String(decoding: $0, as: UTF8.self).nonEmptyLines.first }
     }
 
+    /// aws configure 에 등록된 프로필 이름
+    func profileNames() async throws -> [String] {
+        String(decoding: try await run(["configure", "list-profiles"]), as: UTF8.self).nonEmptyLines
+    }
+
     /// 블로킹 read 를 협력 스레드 풀 밖으로 뺌
     private static func readToEnd(_ handle: FileHandle) async -> Data {
         await withCheckedContinuation { continuation in

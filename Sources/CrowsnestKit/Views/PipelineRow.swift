@@ -150,12 +150,12 @@ private struct AttentionDetail: View {
             }
             .font(.system(size: 11))
         case .rejected(let decidedBy, let comment):
-            Text([decidedBy.map { L("\($0) 님이 반려함", "Rejected by \($0)") } ?? L("반려됨", "Rejected"), comment].compactMap { $0 }.joined(separator: " · "))
+            Text([PipelineCondition.rejectionText(by: decidedBy), comment].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         case .finished(.failed):
-            ForEach(snapshot.stages.filter(\.isCurrent).flatMap(\.actions).filter { $0.status == .failed }) { action in
+            ForEach(snapshot.currentFailedActions) { action in
                 ActionLine(action: action, caption: nil)
             }
         case .unavailable(let reason):

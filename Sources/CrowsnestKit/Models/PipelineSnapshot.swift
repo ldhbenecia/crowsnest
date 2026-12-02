@@ -116,6 +116,11 @@ enum PipelineCondition: Sendable, Equatable {
         if case .awaitingApproval = self { true } else { false }
     }
 
+    /// 누가 반려했는지 — 패널 · 알림이 같은 문구를 쓰게
+    static func rejectionText(by decidedBy: String?) -> String {
+        decidedBy.map { L("\($0) 님이 반려함", "Rejected by \($0)") } ?? L("반려됨", "Rejected")
+    }
+
     var isUnavailable: Bool {
         if case .unavailable = self { true } else { false }
     }
@@ -171,6 +176,11 @@ struct PipelineSnapshot: Sendable, Equatable {
         return stages.first { $0.status == .inProgress && $0.isFromEarlierExecution && $0.name != running.name }
     }
 
+    /// 최신 실행에서 실패한 액션 — 반려인지 실패인지 가르는 데와 패널이 같은 목록을 보게
+    var currentFailedActions: [ActionSnapshot] {
+        stages.filter(\.isCurrent).flatMap(\.actions).filter { $0.status == .failed }
+    }
+
     var runningStage: StageProgress? {
         guard let index = stages.firstIndex(where: { $0.status == .inProgress }) else { return nil }
         return StageProgress(position: index + 1, count: stages.count, stage: stages[index])
@@ -186,7 +196,7 @@ struct PipelineSnapshot: Sendable, Equatable {
         case .inProgress:
             return .running(nil)
         case .failed:
-            let failedActions = stages.filter(\.isCurrent).flatMap(\.actions).filter { $0.status == .failed }
+            let failedActions = currentFailedActions
             if let first = failedActions.first, failedActions.allSatisfy(\.isRejected) {
                 return .rejected(by: first.decidedBy, comment: first.summary)
             }

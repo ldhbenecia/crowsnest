@@ -57,8 +57,7 @@ struct CodePipelineService: Sendable {
 
     /// aws configure 에 등록된 프로필을 전부 훑어서 파이프라인 목록을 받아옴
     func loadCatalogs(using configuration: AppConfiguration) async throws -> [ProfileCatalog] {
-        let output = try await cli.run(["configure", "list-profiles"])
-        let profiles = String(decoding: output, as: UTF8.self).nonEmptyLines
+        let profiles = try await cli.profileNames()
 
         let catalogs = await withTaskGroup(of: ProfileCatalog.self) { group in
             for profile in profiles {

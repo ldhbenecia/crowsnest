@@ -43,9 +43,10 @@ struct CodePipelineClient: Sendable {
             profile: profile, region: region, credentials: credentials, date: .now
         )
         let (data, urlResponse) = try await Self.session.data(for: urlRequest, delegate: RedirectRefusal.shared)
-        guard let httpResponse = urlResponse as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+        let statusCode = (urlResponse as? HTTPURLResponse)?.statusCode
+        guard statusCode == 200 else {
             let failure = try? JSONDecoder().decode(ServiceFailure.self, from: data)
-            let code = failure?.code ?? "HTTP \((urlResponse as? HTTPURLResponse)?.statusCode ?? 0)"
+            let code = failure?.code ?? "HTTP \(statusCode ?? 0)"
             throw AWSError.service(profile: profile, code: code, message: failure?.message)
         }
         return try JSONDecoder().decode(Response.self, from: data)

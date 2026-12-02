@@ -39,7 +39,7 @@ struct DeployNotification: Equatable {
                 body: L("\(progress.stage.name) 단계에서 기다리는 중 · \(profile)", "Waiting at \(progress.stage.name) · \(profile)")
             )
         case .rejected(let decidedBy, _):
-            let who = decidedBy.map { L("\($0) 님이 반려함", "Rejected by \($0)") } ?? L("반려됨", "Rejected")
+            let who = PipelineCondition.rejectionText(by: decidedBy)
             return DeployNotification(kind: .rejected, title: L("\(name) 배포 반려", "\(name) rejected"), body: "\(who) · \(profile)")
         case .finished(.succeeded):
             let message = snapshot.execution?.revision?.message.map { "\($0) · " } ?? ""
