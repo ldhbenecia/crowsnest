@@ -168,6 +168,33 @@ For your security team: Crowsnest is a read-only client that calls the CodePipel
 - **User agent** — every request carries `Crowsnest/<version> (+https://github.com/ldhbenecia/crowsnest)`, so the calls are easy to tell apart from the console or the aws CLI.
 - **How often** — every 10 seconds while a deployment is running or waiting for approval, every 30 seconds while the panel is open, and every 3 minutes otherwise. Nothing is sent while the screen is off or locked or the Mac is asleep, and if every call fails it retries only every 5 minutes. With 6 pipelines and nothing running, that is about 120 `GetPipelineState` calls an hour instead of 720 before.
 
+The smallest policy that works. `ListPipelines` has no resource-level permissions, so it needs `"*"`; the other two can be limited to the pipelines people may watch:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CrowsnestListPipelines",
+      "Effect": "Allow",
+      "Action": "codepipeline:ListPipelines",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CrowsnestReadPipelineState",
+      "Effect": "Allow",
+      "Action": [
+        "codepipeline:GetPipelineState",
+        "codepipeline:ListPipelineExecutions"
+      ],
+      "Resource": "arn:aws:codepipeline:<region>:<account-id>:<pipeline-name>"
+    }
+  ]
+}
+```
+
+Without `ListPipelines` the picker stays empty, but pipelines already picked keep refreshing.
+
 ## Troubleshooting
 
 **"Session expired · run aws sso login --profile …"**

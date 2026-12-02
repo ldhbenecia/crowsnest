@@ -170,6 +170,33 @@ cd crowsnest
 - **User-Agent** — 모든 요청에 `Crowsnest/<버전> (+https://github.com/ldhbenecia/crowsnest)` 를 붙여서 콘솔 · aws CLI 호출과 바로 구분됨
 - **주기** — 배포나 승인 대기 중이면 10초, 패널을 열어 두었으면 30초, 그 밖엔 3분. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때는 아무것도 안 보냄. 전부 실패하면 5분마다만 다시 시도함. 파이프라인 6개를 골라 두고 도는 배포가 없으면 한 시간에 `GetPipelineState` 약 120번(예전엔 720번)
 
+돌아가는 데 필요한 최소 정책. `ListPipelines` 는 리소스 단위 권한이 없어서 `"*"` 이고, 나머지 둘은 볼 파이프라인으로 좁힐 수 있음
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CrowsnestListPipelines",
+      "Effect": "Allow",
+      "Action": "codepipeline:ListPipelines",
+      "Resource": "*"
+    },
+    {
+      "Sid": "CrowsnestReadPipelineState",
+      "Effect": "Allow",
+      "Action": [
+        "codepipeline:GetPipelineState",
+        "codepipeline:ListPipelineExecutions"
+      ],
+      "Resource": "arn:aws:codepipeline:<region>:<account-id>:<pipeline-name>"
+    }
+  ]
+}
+```
+
+`ListPipelines` 가 없으면 고르기 화면이 비지만 이미 고른 파이프라인은 계속 갱신됨
+
 ## 문제 해결
 
 **"인증 만료 · 터미널에서 aws sso login --profile …"**
