@@ -166,12 +166,16 @@ extension SourceRevision {
     }
 
     /// GitHub(CodeStar 연결) 소스는 요약 자리에 {"ProviderType":..,"CommitMessage":..} JSON 을 넣어줌 — 다른 소스면 nil
+    /// 폴링마다 모든 액션 요약에 불려서 JSON 객체로 시작하지 않으면 디코딩을 건너뜀
     static func codeStarCommitMessage(_ summary: String?) -> String? {
-        guard let summary, let decoded = try? JSONDecoder().decode(CodeStarRevisionSummary.self, from: Data(summary.utf8)) else {
+        guard let summary, summary.first(where: { !$0.isWhitespace }) == "{",
+              let decoded = try? codeStarDecoder.decode(CodeStarRevisionSummary.self, from: Data(summary.utf8)) else {
             return nil
         }
         return decoded.commitMessage.nonEmptyLines.first
     }
+
+    private static let codeStarDecoder = JSONDecoder()
 }
 
 private struct CodeStarRevisionSummary: Decodable {

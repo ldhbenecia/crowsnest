@@ -13,6 +13,9 @@ struct CodePipelineClient: Sendable {
         return URLSession(configuration: configuration)
     }()
 
+    private static let encoder = JSONEncoder()  // 설정을 안 바꿔서 요청마다 새로 만들 필요 없음
+    private static let decoder = JSONDecoder()
+
     func call<Request: Encodable, Response: Decodable>(
         _ operation: String,
         _ request: Request,
@@ -45,17 +48,17 @@ struct CodePipelineClient: Sendable {
         credentials: AWSCredentials
     ) async throws -> Response {
         let urlRequest = try Self.signedRequest(
-            operation, body: JSONEncoder().encode(request),
+            operation, body: Self.encoder.encode(request),
             profile: profile, region: region, credentials: credentials, date: .now
         )
         let (data, urlResponse) = try await Self.session.data(for: urlRequest, delegate: RedirectRefusal.shared)
         let statusCode = (urlResponse as? HTTPURLResponse)?.statusCode
         guard statusCode == 200 else {
-            let failure = try? JSONDecoder().decode(ServiceFailure.self, from: data)
+            let failure = try? Self.decoder.decode(ServiceFailure.self, from: data)
             let code = failure?.code ?? "HTTP \(statusCode ?? 0)"
             throw AWSError.service(profile: profile, code: code, message: failure?.message)
         }
-        return try JSONDecoder().decode(Response.self, from: data)
+        return try Self.decoder.decode(Response.self, from: data)
     }
 
     /// User-Agent 는 서명에서 뺌 — AWS SDK 들도 안 넣고, 중간 프록시가 고쳐 써도 서명이 안 깨지게
