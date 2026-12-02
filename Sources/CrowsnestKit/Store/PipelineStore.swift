@@ -519,8 +519,13 @@ final class PipelineStore {
                 MainActor.assumeIsolated {
                     if isSuspended {
                         self.suspendReasons.insert(reason)
-                    } else if self.suspendReasons.remove(reason) != nil, self.suspendReasons.isEmpty {
-                        self.requestRefresh()
+                    } else if self.suspendReasons.remove(reason) != nil {
+                        if self.suspendReasons.isEmpty {
+                            self.requestRefresh()
+                        } else if self.suspendReasons == [.userIdle] {
+                            // 잠금을 풀었으면 방금 입력이 있었음 — 30초 확인을 기다리지 않고 바로 자리 비움을 다시 봄
+                            self.reschedule()
+                        }
                     }
                 }
             }
