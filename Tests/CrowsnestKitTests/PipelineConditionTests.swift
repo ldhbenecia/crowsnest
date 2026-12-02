@@ -103,6 +103,12 @@ struct DeployNotificationTests {
         #expect(DeployNotification.make(previous: .finished(.succeeded), previousExecutionId: "exec-1", snapshot: snapshot) == nil)
     }
 
+    @Test func 실행_기록이_없던_파이프라인의_첫_실행이_멈춘_사이_끝나도_알린다() throws {
+        let snapshot = try snapshot("Failed", lastAction: failedBuild)
+
+        #expect(DeployNotification.make(previous: .neverRun, snapshot: snapshot)?.kind == .failed)
+    }
+
     @Test func 실패는_어느_단계에서_실패했는지_알린다() throws {
         let snapshot = try snapshot("Failed", lastAction: failedBuild)
 

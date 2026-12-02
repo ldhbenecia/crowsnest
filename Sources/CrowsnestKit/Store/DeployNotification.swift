@@ -19,7 +19,12 @@ struct DeployNotification: Equatable {
     /// 자리 비움 · 잠금으로 멈춘 사이 시작해서 끝난 실행은 돌고 있는 걸 못 봤어도 실행 ID 가 바뀐 걸로 알아봄
     static func make(previous: PipelineCondition?, previousExecutionId: String? = nil, snapshot: PipelineSnapshot) -> DeployNotification? {
         guard let previous else { return nil }
-        let isNewRun = previousExecutionId != nil && snapshot.execution?.id != previousExecutionId
+        // 실행 기록이 없던 파이프라인은 비교할 ID 가 없어서 실행이 생긴 것만으로 새 실행으로 봄
+        let isNewRun = if previous == .neverRun {
+            snapshot.execution != nil
+        } else {
+            previousExecutionId != nil && snapshot.execution?.id != previousExecutionId
+        }
         guard previous.isActive || isNewRun else { return nil }
         let name = snapshot.ref.name
         let profile = snapshot.ref.profile
