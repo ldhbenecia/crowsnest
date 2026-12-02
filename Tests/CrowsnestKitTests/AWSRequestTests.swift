@@ -68,6 +68,20 @@ struct AWSRequestTests {
         #expect(authorization.contains("SignedHeaders=content-type;host;x-amz-date;x-amz-security-token;x-amz-target"))
     }
 
+    @Test func 서명한_요청은_리다이렉트를_따라가지_않는다() async throws {
+        let original = try #require(URL(string: "https://codepipeline.ap-northeast-1.amazonaws.com/"))
+        let elsewhere = try #require(URL(string: "https://example.com/"))
+        let task = URLSession.shared.dataTask(with: original)
+        defer { task.cancel() }
+        let response = try #require(HTTPURLResponse(url: original, statusCode: 307, httpVersion: nil, headerFields: ["Location": elsewhere.absoluteString]))
+
+        let next = await RedirectRefusal.shared.urlSession(
+            URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: URLRequest(url: elsewhere)
+        )
+
+        #expect(next == nil)
+    }
+
     @Test func 번들_없이_돌면_User_Agent_버전은_development() {
         #expect(BuildInfo(version: nil, commit: nil, buildDate: nil).userAgent.hasPrefix("Crowsnest/development "))
     }

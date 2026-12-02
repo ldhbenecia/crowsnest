@@ -42,7 +42,7 @@ struct CodePipelineClient: Sendable {
             operation, body: JSONEncoder().encode(request),
             profile: profile, region: region, credentials: credentials, date: .now
         )
-        let (data, urlResponse) = try await Self.session.data(for: urlRequest)
+        let (data, urlResponse) = try await Self.session.data(for: urlRequest, delegate: RedirectRefusal.shared)
         guard let httpResponse = urlResponse as? HTTPURLResponse, httpResponse.statusCode == 200 else {
             let failure = try? JSONDecoder().decode(ServiceFailure.self, from: data)
             let code = failure?.code ?? "HTTP \((urlResponse as? HTTPURLResponse)?.statusCode ?? 0)"
@@ -86,6 +86,20 @@ struct CodePipelineClient: Sendable {
         }
         urlRequest.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         return urlRequest
+    }
+}
+
+/// CodePipeline 은 리다이렉트를 안 함 — 따라가면 서명 · 세션 토큰이 붙은 요청이 다른 곳으로 나갈 수 있어서 3xx 를 그대로 실패로 받음
+final class RedirectRefusal: NSObject, URLSessionTaskDelegate, Sendable {
+    static let shared = RedirectRefusal()
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        nil
     }
 }
 
