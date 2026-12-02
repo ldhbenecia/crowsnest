@@ -50,8 +50,7 @@ struct DeployNotification: Equatable {
             let message = snapshot.execution?.revision?.message.map { "\($0) · " } ?? ""
             return DeployNotification(kind: .succeeded, title: L("\(name) 배포 완료", "\(name) deployed"), body: "\(message)\(profile)")
         case .finished(.failed):
-            let failedStage = snapshot.stages.first { $0.isCurrent && $0.status == .failed }
-            let place = failedStage.map { L("\($0.name) 단계에서 실패 · ", "Failed at \($0.name) · ") } ?? ""
+            let place = snapshot.currentFailedStage.map { L("\($0.name) 단계에서 실패 · ", "Failed at \($0.name) · ") } ?? ""
             return DeployNotification(kind: .failed, title: L("\(name) 배포 실패", "\(name) failed"), body: "\(place)\(profile)")
         case .finished(let status):
             return DeployNotification(kind: .stopped, title: L("\(name) 배포 \(status.label)", "\(name): \(status.label)"), body: profile)

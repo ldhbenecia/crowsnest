@@ -60,9 +60,11 @@ struct StageSnapshot: Identifiable, Sendable, Equatable {
 
     /// 승인 말고 돌고 있는 액션이 없을 때만 — 승인이랑 빌드가 같이 돌면 진행 중으로 봄
     var isAwaitingApproval: Bool {
-        let running = actions.filter { $0.status == .inProgress }
+        let running = runningActions
         return !running.isEmpty && running.allSatisfy(\.isAwaitingApproval)
     }
+
+    var runningActions: [ActionSnapshot] { actions.filter { $0.status == .inProgress } }
 }
 
 struct StageProgress: Sendable, Equatable {
@@ -133,7 +135,17 @@ struct PipelineSnapshot: Sendable, Equatable {
     let execution: ExecutionSummary?
     let stages: [StageSnapshot]
     let failureReason: String?  // 조회 자체가 실패했을 때 (인증 만료 등)
-    var failureKind: AWSError.Kind?  // AWS 가 알려준 실패 종류 — 네트워크 오류처럼 AWS 밖에서 난 실패면 nil
+    let failureKind: AWSError.Kind?  // AWS 가 알려준 실패 종류 — 네트워크 오류처럼 AWS 밖에서 난 실패면 nil
+    let condition: PipelineCondition  // 메뉴바 · 패널 · 알림 · 주기가 여러 번 읽어서 만들 때 한 번만 계산
+
+    init(ref: PipelineRef, execution: ExecutionSummary?, stages: [StageSnapshot], failureReason: String?, failureKind: AWSError.Kind? = nil) {
+        self.ref = ref
+        self.execution = execution
+        self.stages = stages
+        self.failureReason = failureReason
+        self.failureKind = failureKind
+        condition = Self.condition(execution: execution, stages: stages, failureReason: failureReason)
+    }
 
     var needsSignIn: Bool { failureKind == .expiredSession }  // 다시 로그인하면 풀리는 실패 — 패널에 로그인 버튼을 띄움
 
@@ -164,18 +176,26 @@ struct PipelineSnapshot: Sendable, Equatable {
     }
 
     /// 최신 실행에서 실패한 액션 — 반려인지 실패인지 가르는 데와 패널이 같은 목록을 보게
-    var currentFailedActions: [ActionSnapshot] {
+    var currentFailedActions: [ActionSnapshot] { Self.currentFailedActions(in: stages) }
+
+    var currentFailedStage: StageSnapshot? {  // 최신 실행에서 실패한 스테이지 — 알림이 어디서 실패했는지 적음
+        stages.first { $0.isCurrent && $0.status == .failed }
+    }
+
+    var runningStage: StageProgress? { Self.runningStage(in: stages) }
+
+    private static func currentFailedActions(in stages: [StageSnapshot]) -> [ActionSnapshot] {
         stages.filter(\.isCurrent).flatMap(\.actions).filter { $0.status == .failed }
     }
 
-    var runningStage: StageProgress? {
+    private static func runningStage(in stages: [StageSnapshot]) -> StageProgress? {
         guard let index = stages.firstIndex(where: { $0.status == .inProgress }) else { return nil }
         return StageProgress(position: index + 1, count: stages.count, stage: stages[index])
     }
 
-    var condition: PipelineCondition {
+    private static func condition(execution: ExecutionSummary?, stages: [StageSnapshot], failureReason: String?) -> PipelineCondition {
         if let failureReason { return .unavailable(reason: failureReason) }
-        if let progress = runningStage {
+        if let progress = runningStage(in: stages) {
             return progress.stage.isAwaitingApproval ? .awaitingApproval(progress) : .running(progress)
         }
         guard let execution else { return .neverRun }
@@ -184,7 +204,7 @@ struct PipelineSnapshot: Sendable, Equatable {
         case .inProgress, .stopping:
             return .running(nil)
         case .failed:
-            let failedActions = currentFailedActions
+            let failedActions = currentFailedActions(in: stages)
             if let first = failedActions.first, failedActions.allSatisfy(\.isRejected) {
                 return .rejected(by: first.decidedBy, comment: first.summary)
             }
