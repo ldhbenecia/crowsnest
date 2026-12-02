@@ -95,7 +95,7 @@ extension AWSCommandLine {
         return await RoleProfile.BaseSettings(ssoSession: ssoSession, ssoStartURL: ssoStartURL, ssoRegion: ssoRegion, region: region)
     }
 
-    /// aws CLI 가 ~/.aws/config 를 직접 고치게 둠 — 파일 형식 · 위치(AWS_CONFIG_FILE)를 앱이 따로 다룰 필요가 없음
+    /// 쓰기는 aws configure set 에 맡김 — 앱은 읽기만 해서 사용자가 손으로 단 주석 · 순서를 건드리지 않음
     func add(_ profile: RoleProfile, base: RoleProfile.BaseSettings) async throws {
         // configure set 은 있는 프로필이면 조용히 덮어씀 — 앱이 목록을 읽은 뒤 터미널에서 만든 프로필까지 보려고 쓰기 직전에 다시 확인
         guard try await !profileNames().contains(profile.name) else {

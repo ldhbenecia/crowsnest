@@ -6,9 +6,7 @@ struct AWSConfigFile: Sendable {
     private var sections: [String: [String: String]] = [:]  // 프로필 이름 → 키 · 값
 
     static func load(environment: [String: String] = ProcessInfo.processInfo.environment) -> AWSConfigFile {
-        let path = environment["AWS_CONFIG_FILE"].map { ($0 as NSString).expandingTildeInPath }
-            ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: ".aws/config").path(percentEncoded: false)
-        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return AWSConfigFile() }
+        guard let text = try? String(contentsOfFile: AWSConfigStamp.configFilePath(environment: environment), encoding: .utf8) else { return AWSConfigFile() }
         return AWSConfigFile(parsing: text)
     }
 

@@ -19,12 +19,15 @@ struct AWSConfigStamp: Equatable, Sendable {
 
     /// aws CLI 와 같은 순서 — 환경 변수가 있으면 그 경로, 없으면 홈 아래 기본 경로
     static func paths(environment: [String: String]) -> [String] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return [
-            environment["AWS_CONFIG_FILE"].map { ($0 as NSString).expandingTildeInPath }
-                ?? home.appending(path: ".aws/config").path(percentEncoded: false),
-            environment["AWS_SHARED_CREDENTIALS_FILE"].map { ($0 as NSString).expandingTildeInPath }
-                ?? home.appending(path: ".aws/credentials").path(percentEncoded: false),
-        ]
+        [configFilePath(environment: environment), path(environment["AWS_SHARED_CREDENTIALS_FILE"], default: ".aws/credentials")]
+    }
+
+    static func configFilePath(environment: [String: String]) -> String {
+        path(environment["AWS_CONFIG_FILE"], default: ".aws/config")
+    }
+
+    private static func path(_ override: String?, default relativePath: String) -> String {
+        override.map { ($0 as NSString).expandingTildeInPath }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appending(path: relativePath).path(percentEncoded: false)
     }
 }
