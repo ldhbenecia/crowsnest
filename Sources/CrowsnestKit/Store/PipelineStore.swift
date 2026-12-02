@@ -104,7 +104,7 @@ final class PipelineStore {
 
     /// 직접 고른 경로가 사라졌으면 다른 데서 찾았어도 못 찾은 걸로 봄 — 설정 창이 경로 고르기를 다시 보여주게
     var isAWSCLIMissing: Bool {
-        awsCLIPath == nil || configuration.awsCLIPath.map { !FileManager.default.isExecutableFile(atPath: $0) } ?? false
+        awsCLIPath == nil || configuration.awsCLIPath.map { !AWSCommandLine.isUsable($0) } ?? false
     }
 
     func updateConfiguration(_ change: (inout AppConfiguration) -> Void) {

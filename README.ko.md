@@ -147,7 +147,7 @@ cd crowsnest
 | `defaultRegion` | `"ap-northeast-1"` | `aws configure` 에 리전이 없는 프로필(SSO 전용 등)에 쓸 리전 |
 | `regionOverrides` | `{}` | 프로필별 리전. 예: `{"billing-team": "us-west-2"}`. 이미 고른 파이프라인도 새 리전을 따라감 |
 | `hiddenProfiles` | `[]` | 뺄 프로필. 그 파이프라인은 패널에서 빠지고 다시 보이게 할 때까지 조회하지 않음 |
-| `awsCLIPath` | — | `aws` 실행 파일 경로. 비우면 `/opt/homebrew/bin` · `/usr/local/bin` · `/usr/bin` 에서 찾음 |
+| `awsCLIPath` | — | `aws` 실행 파일 경로. 이름이 `aws` 이고 나 · root 만 고칠 수 있는 파일만 씀. 비우면 `/opt/homebrew/bin` · `/usr/local/bin` · `/usr/bin` 에서 찾음 |
 | `pollIntervalSeconds` | `30` | 패널을 열어 두었고 도는 배포가 없을 때 갱신 주기(초) |
 | `backgroundPollIntervalSeconds` | `180` | 패널이 닫혀 있고 도는 배포가 없을 때 갱신 주기(초). 패널을 열면 바로 갱신함 |
 | `activePollIntervalSeconds` | `10` | 배포나 승인 대기 중일 때 갱신 주기(초). 패널과 상관없음 |

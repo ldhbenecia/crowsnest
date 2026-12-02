@@ -14,4 +14,21 @@ struct CommandLineTests {
         await #expect(throws: AWSError.self) { try await task.value }
         #expect(Date.now.timeIntervalSince(started) < 5)
     }
+
+    @Test func 이름이_aws_이고_남이_못_고치는_실행_파일만_쓴다() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let aws = directory.appending(path: "aws")
+        let other = directory.appending(path: "steal")
+        for url in [aws, other] {
+            try Data("#!/bin/sh\n".utf8).write(to: url)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))
+        }
+
+        #expect(AWSCommandLine.isUsable(aws.path(percentEncoded: false)))
+        #expect(!AWSCommandLine.isUsable(other.path(percentEncoded: false)))
+        try FileManager.default.setAttributes([.posixPermissions: 0o777], ofItemAtPath: aws.path(percentEncoded: false))
+        #expect(!AWSCommandLine.isUsable(aws.path(percentEncoded: false)))
+    }
 }

@@ -506,7 +506,7 @@ private struct AWSCLIPathRow: View {
                         .lineLimit(1)
                         .truncationMode(.head)
                     Text(isCustom
-                        ? L("고른 경로에 파일이 없음", "No file at the chosen path")
+                        ? L("고른 경로를 쓸 수 없음", "Can't use the chosen path")
                         : L("brew · 기본 경로에 없음", "Not in Homebrew or default paths"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -535,8 +535,8 @@ private struct AWSCLIPathRow: View {
         panel.directoryURL = URL(fileURLWithPath: store.awsCLIPath.map { ($0 as NSString).deletingLastPathComponent } ?? "/usr/local/bin")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let path = url.path(percentEncoded: false)
-        guard FileManager.default.isExecutableFile(atPath: path) else {
-            pickError = L("실행할 수 있는 파일이 아님", "Not an executable file")
+        guard AWSCommandLine.isUsable(path) else {
+            pickError = L("이름이 aws 이고 다른 사용자가 고칠 수 없는 실행 파일만 씀", "Choose an executable named aws that other users can't modify")
             return
         }
         pickError = nil
