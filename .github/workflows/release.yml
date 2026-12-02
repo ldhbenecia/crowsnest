@@ -21,7 +21,7 @@ jobs:
 
       - name: Check tag matches VERSION
         run: |
-          VERSION="$(tr -d '[:space:]' < VERSION)"
+          source script/env.sh
           if [[ "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
             echo "태그 $GITHUB_REF_NAME 와 VERSION 파일($VERSION)이 다름" >&2
             exit 1

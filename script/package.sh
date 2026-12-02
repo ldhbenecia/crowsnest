@@ -3,10 +3,8 @@
 # 실제 릴리스는 v<버전> 태그를 push 하면 .github/workflows/release.yml 이 이걸 돌려서 올림
 set -euo pipefail
 
-APP_NAME="Crowsnest"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-VERSION="$(tr -d '[:space:]' <"$ROOT_DIR/VERSION")"
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+SCRIPT_DIR="$ROOT_DIR/script"
 DMG="$ROOT_DIR/dist/$APP_NAME-$VERSION.dmg"
 ZIP="$ROOT_DIR/dist/$APP_NAME.zip"  # 버전 없는 이름 — releases/latest/download/Crowsnest.zip 주소가 늘 최신을 가리키게
 

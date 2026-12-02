@@ -3,9 +3,6 @@
 set -euo pipefail
 
 MODE="${1:-run}"
-APP_NAME="Crowsnest"
-BUNDLE_ID="com.ldhbenecia.crowsnest"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 case "$MODE" in
   run|--logs|--verify) CONFIGURATION=debug ;;
@@ -13,7 +10,8 @@ case "$MODE" in
   *) echo "usage: $0 [run|--logs|--verify|--install]" >&2; exit 2 ;;
 esac
 
-APP_BUNDLE="$("$SCRIPT_DIR/bundle.sh" "$CONFIGURATION")"
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+APP_BUNDLE="$("$ROOT_DIR/script/bundle.sh" "$CONFIGURATION")"
 
 # 빌드가 성공한 뒤에만 끔 — 실패하면 돌던 앱이 그대로 남음
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
@@ -29,7 +27,7 @@ case "$MODE" in
   --verify)
     /usr/bin/open -n "$APP_BUNDLE"
     sleep 2
-    pgrep -x "$APP_NAME" >/dev/null && echo "실행 중 (pid $(pgrep -x "$APP_NAME"))"
+    pid="$(pgrep -x "$APP_NAME")" && echo "실행 중 (pid $pid)"
     ;;
   --install)
     rm -rf "/Applications/$APP_NAME.app"

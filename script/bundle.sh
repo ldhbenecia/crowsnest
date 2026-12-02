@@ -4,17 +4,9 @@
 set -euo pipefail
 
 CONFIGURATION="${1:-debug}"
-APP_NAME="Crowsnest"
-BUNDLE_ID="com.ldhbenecia.crowsnest"
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 MIN_SYSTEM_VERSION="14.0"
-
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_BUNDLE="$ROOT_DIR/dist/$APP_NAME.app"
-VERSION="$(tr -d '[:space:]' <"$ROOT_DIR/VERSION")"
-if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "VERSION 파일은 0.1.0 같은 형식이어야 함: '$VERSION'" >&2
-  exit 1
-fi
 
 cd "$ROOT_DIR"
 swift build -c "$CONFIGURATION" --product "$APP_NAME" >&2
