@@ -150,6 +150,13 @@ struct StageChangeTests {
         #expect(stages.map(\.isFromEarlierExecution) == [false, true, true])
     }
 
+    @Test func 도는_스테이지가_그대로면_실행_요약을_다시_안_받고_넘어가면_받는다() {
+        let building = snapshot([("Build", "exec-1", .inProgress), ("Deploy", "exec-0", .succeeded)])
+
+        #expect(snapshot([("Build", "exec-1", .inProgress), ("Deploy", "exec-0", .succeeded)]).canReuseExecution(of: building))
+        #expect(!snapshot([("Build", "exec-1", .succeeded), ("Deploy", "exec-1", .inProgress)]).canReuseExecution(of: building))
+    }
+
     @Test func 스테이지가_다_끝났어도_실행이_진행_중으로_남아_있으면_다시_받는다() {
         // 마지막 스테이지가 끝난 직후 받은 실행 요약은 아직 InProgress 일 수 있음
         let finishedStages = [("Build", "exec-1", PipelineStatus.succeeded), ("Deploy", "exec-1", .succeeded)]

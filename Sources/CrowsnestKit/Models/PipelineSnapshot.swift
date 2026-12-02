@@ -148,12 +148,12 @@ struct PipelineSnapshot: Sendable, Equatable {
         }
     }
 
-    /// 마지막 스테이지가 끝난 직후엔 실행 상태가 잠깐 InProgress 로 남아서 안 끝난 실행은 매번 다시 받음
-    /// 승인 대기는 예외 — 승인 · 반려하는 순간 스테이지 상태가 바뀌어서 그때 다시 받으면 됨
+    /// 마지막 스테이지가 끝난 직후엔 실행 상태가 잠깐 InProgress 로 남아서, 도는 스테이지가 없는 안 끝난 실행은 매번 다시 받음
+    /// 스테이지가 돌거나 승인을 기다리는 동안은 화면이 실행 상태를 안 보고, 새 실행 · 끝남은 스테이지가 바뀌어서 그때 다시 받으면 됨
     func canReuseExecution(of previous: PipelineSnapshot) -> Bool {
         guard let status = previous.execution?.status else { return false }
         let isSettled = status != .inProgress && status != .stopping
-        guard isSettled || previous.condition.isAwaitingApproval else { return false }
+        guard isSettled || previous.runningStage != nil else { return false }
         return hasSameStageProgress(as: previous)
     }
 
