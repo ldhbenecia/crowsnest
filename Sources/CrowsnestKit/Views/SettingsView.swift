@@ -107,6 +107,10 @@ private struct SettingsFooter: View {
         self.sentences = sentences
     }
 
+    init(sentences: [String]) {
+        self.sentences = sentences
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(sentences.indices, id: \.self) { Text(sentences[$0]) }
@@ -266,7 +270,10 @@ struct AWSSettings: View {
                     RegionOptions(current: store.configuration.defaultRegion) { $0 }
                 }
             } footer: {
-                SettingsFooter(L("aws configure 에 region 이 없는 프로필(SSO 전용 등)에 씀", "Used for profiles without a region in aws configure (e.g. SSO-only)"))
+                SettingsFooter(sentences: [
+                    L("aws configure 에 region 이 없는 프로필(SSO 전용 등)에 씀", "Used for profiles without a region in aws configure (e.g. SSO-only)"),
+                    store.discardedRegionNotice,
+                ].compactMap { $0 })
             }
 
             ProfileSettings(store: store)

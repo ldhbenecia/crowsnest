@@ -103,6 +103,15 @@ struct SettingsTests {
         #expect(configuration.regionOverrides == ["a": "eu-west-1"])
     }
 
+    @Test func 버린_리전은_어느_키인지_알려준다() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "crowsnest-\(UUID().uuidString)/config.json")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{ "defaultRegion": "us east 1", "regionOverrides": { "a": "eu-west-1", "b": "nowhere\n" } }"#.utf8).write(to: url)
+
+        #expect(AppConfiguration.load(from: url).discardedRegionKeys == ["defaultRegion", "b"])
+    }
+
     @Test func 모르는_언어_값은_시스템_설정으로_읽는다() throws {
         let configuration = try JSONDecoder().decode(AppConfiguration.self, from: Data(#"{ "language": "fr" }"#.utf8))
 

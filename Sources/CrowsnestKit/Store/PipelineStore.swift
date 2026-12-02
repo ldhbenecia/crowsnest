@@ -28,7 +28,15 @@ final class PipelineStore {
     private(set) var awsCLIPath: String?  // 설정 창에 보여줌, nil 이면 못 찾은 것
     private let configurationLoadError: String?
     private let isConfigurationBackedUp: Bool
+    private(set) var discardedRegionKeys: [String]  // config.json 에서 형식이 틀려 버린 리전 — 설정을 저장하면 파일에서도 빠져서 비움
     private let updates: UpdateState
+
+    /// 패널 · 설정 창이 같이 씀
+    var discardedRegionNotice: String? {
+        guard !discardedRegionKeys.isEmpty else { return nil }
+        let keys = discardedRegionKeys.joined(separator: ", ")
+        return L("config.json 의 리전 값이 형식에 안 맞아 버림 · \(keys)", "Ignored invalid regions in config.json · \(keys)")
+    }
 
     var availableUpdate: AppUpdate? { updates.availableUpdate }
 
@@ -45,6 +53,9 @@ final class PipelineStore {
                     "config.json 을 못 읽어서 기본값으로 실행 중, 설정을 바꾸면 원본을 덮어씀 · \(configurationLoadError)",
                     "Couldn't read config.json, running with defaults. Changing a setting overwrites it · \(configurationLoadError)"
                 ))
+        }
+        if let discardedRegionNotice {
+            notices.append(discardedRegionNotice)
         }
         if awsCLIPath == nil {
             notices.append(L(
@@ -77,6 +88,7 @@ final class PipelineStore {
         self.configuration = configuration
         configurationLoadError = loaded.error
         isConfigurationBackedUp = loaded.isBackedUp
+        discardedRegionKeys = loaded.discardedRegionKeys
         Localization.apply(configuration.language)
         selection = Preferences.selection
         notifier = Notifier()
@@ -103,6 +115,7 @@ final class PipelineStore {
         updates = UpdateState(lastCheck: .distantFuture)
         configurationLoadError = nil
         isConfigurationBackedUp = false
+        discardedRegionKeys = []
         service = nil
         awsCLIPath = "/opt/homebrew/bin/aws"
         notifier = nil
@@ -134,6 +147,7 @@ final class PipelineStore {
         configuration = updated
         do {
             try updated.save()
+            discardedRegionKeys = []
         } catch {
             logger.error("설정 저장 실패 · \(error.localizedDescription, privacy: .private)")
         }

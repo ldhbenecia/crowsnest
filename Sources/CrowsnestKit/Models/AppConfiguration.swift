@@ -90,7 +90,8 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         }
         do {
             let data = try Data(contentsOf: url)
-            return LoadResult(configuration: try JSONDecoder().decode(AppConfiguration.self, from: data))
+            let configuration = try JSONDecoder().decode(AppConfiguration.self, from: data)
+            return LoadResult(configuration: configuration, discardedRegionKeys: discardedRegionKeys(in: data))
         } catch {
             // 설정 창에서 뭐든 바꾸면 기본값으로 저장돼서, 손으로 고치던 원본이 사라지지 않게 먼저 옆에 복사해 둠
             let backup = brokenBackupURL(for: url)
@@ -104,6 +105,19 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         let configuration: AppConfiguration
         var error: String?
         var isBackedUp = false  // 못 읽은 원본을 config.json.broken 에 복사했는지 — 실패했으면 그렇다고 안내하지 않음
+        var discardedRegionKeys: [String] = []  // 형식이 틀려 버린 리전 — defaultRegion 이나 덮어쓴 프로필 이름
+    }
+
+    /// init(from:) 은 틀린 리전을 조용히 버려서, 손으로 고친 값이 왜 안 먹는지 알 수 있게 무엇을 버렸는지 따로 셈
+    private static func discardedRegionKeys(in data: Data) -> [String] {
+        struct RawRegions: Decodable {
+            var defaultRegion: String?
+            var regionOverrides: [String: String]?
+        }
+        guard let raw = try? JSONDecoder().decode(RawRegions.self, from: data) else { return [] }
+        let defaultRegion = raw.defaultRegion.map { AWSRegion.isValid($0) ? [] : ["defaultRegion"] } ?? []
+        let overrides = (raw.regionOverrides ?? [:]).filter { !AWSRegion.isValid($0.value) }.keys.sorted()
+        return defaultRegion + overrides
     }
 
     static func brokenBackupURL(for url: URL = fileURL) -> URL {
