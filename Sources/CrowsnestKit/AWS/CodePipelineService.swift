@@ -5,7 +5,6 @@ struct ProfileCatalog: Identifiable, Sendable {
     let region: String
     let pipelines: [String]
     let loadError: String?
-    var isHidden = false  // 설정 창 목록엔 남기고 파이프라인은 조회하지 않음
     var configuredRegion: String?  // aws configure 에 적힌 리전 — 설정 창에서 덮어썼을 때 원래 값을 같이 보여주려고
 
     var id: String { profile }
@@ -69,7 +68,6 @@ struct CodePipelineService: Sendable {
         // 덮어썼어도 원래 값을 보여줘야 해서 늘 읽음 — 파일에 없는 프로필만 aws 에 물어봄
         // 덮어썼으면 조회에 필요 없는 값이라 기다리지 않고 파이프라인 목록과 같이 받음
         async let configuredRegion = configuredRegion(of: profile, in: configFile)
-        let isHidden = configuration.hiddenProfiles.contains(profile)
         let region: String
         if configuration.regionOverrides[profile] != nil {
             region = configuration.region(of: profile, configured: nil)
@@ -78,7 +76,8 @@ struct CodePipelineService: Sendable {
         }
         var pipelines: [String] = []
         var loadError: String?
-        if !isHidden {
+        // 숨긴 프로필은 설정 창 목록엔 남기고 파이프라인은 조회하지 않음
+        if !configuration.hiddenProfiles.contains(profile) {
             do {
                 pipelines = try await pipelineNames(profile: profile, region: region)
             } catch {
@@ -87,7 +86,7 @@ struct CodePipelineService: Sendable {
         }
         return ProfileCatalog(
             profile: profile, region: region, pipelines: pipelines, loadError: loadError,
-            isHidden: isHidden, configuredRegion: await configuredRegion
+            configuredRegion: await configuredRegion
         )
     }
 

@@ -12,6 +12,11 @@ final class PipelineStore {
     private(set) var selection: [PipelineRef]
     private(set) var snapshots: [PipelineRef: PipelineSnapshot] = [:]
     private(set) var catalogs: [ProfileCatalog] = []
+
+    /// 숨김은 설정에서 바로 읽음 — 목록을 불러오는 사이 숨겨도 고르기 화면에 다시 나오지 않게
+    var visibleCatalogs: [ProfileCatalog] {
+        catalogs.filter { !configuration.hiddenProfiles.contains($0.profile) }
+    }
     private(set) var catalogError: String?
     private(set) var isLoadingCatalogs = false
     private(set) var isRefreshing = false
@@ -131,14 +136,8 @@ final class PipelineStore {
         if change.pathChanged {
             connect()
         }
-        if change.needsCatalogReload {
-            if hasLoadedCatalogs { reloadCatalogs() }
-        } else if !change.newlyHidden.isEmpty {
-            catalogs = catalogs.map { catalog in
-                var catalog = catalog
-                catalog.isHidden = updated.hiddenProfiles.contains(catalog.profile)
-                return catalog
-            }
+        if change.needsCatalogReload, hasLoadedCatalogs {
+            reloadCatalogs()
         }
         for ref in selection where change.newlyHidden.contains(ref.profile) {
             forget(ref)
@@ -325,12 +324,7 @@ final class PipelineStore {
             }
             switch result {
             case .success(let loaded):
-                // 숨기기만 하면 다시 안 불러와서, 불러오는 사이 숨긴 프로필은 지금 설정으로 다시 칠함
-                catalogs = loaded.map { catalog in
-                    var catalog = catalog
-                    catalog.isHidden = configuration.hiddenProfiles.contains(catalog.profile)
-                    return catalog
-                }
+                catalogs = loaded
                 catalogError = nil
                 followRegionChanges()
             case .failure(let error):
