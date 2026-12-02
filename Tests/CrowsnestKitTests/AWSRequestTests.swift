@@ -98,6 +98,8 @@ struct AWSRequestTests {
 
     @Test func API_에러_코드로_안내_문구를_고른다() {
         #expect(AWSError.service(profile: "sample", code: "ExpiredTokenException", message: "expired").kind == .expiredSession)
+        // 비활성화된 고정 키는 sso login 으로 안 풀려서 로그인 버튼을 안 띄움
+        #expect(AWSError.service(profile: "sample", code: "UnrecognizedClientException", message: nil).kind == .rejectedCredentials)
         #expect(AWSError.service(profile: "sample", code: "PipelineNotFoundException", message: nil).kind == .pipelineNotFound)
         #expect(AWSError.service(profile: "sample", code: "ThrottlingException", message: "Rate exceeded").errorDescription
             == "ThrottlingException · Rate exceeded")

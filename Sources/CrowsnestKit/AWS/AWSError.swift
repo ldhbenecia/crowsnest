@@ -5,9 +5,12 @@ struct AWSError: LocalizedError, Sendable, Equatable {
     enum Kind: Equatable, Sendable {
         case expiredSession
         case missingCredentials
+        case rejectedCredentials  // 비활성화된 IAM 키처럼 sso login 으로는 안 풀리는 거절
         case accessDenied
         case pipelineNotFound
         case other
+
+        var isCredentialRejection: Bool { self == .expiredSession || self == .rejectedCredentials }
     }
 
     let profile: String?
@@ -42,8 +45,8 @@ struct AWSError: LocalizedError, Sendable, Equatable {
 
     private static func kind(forServiceCode code: String) -> Kind {
         switch code {
-        // 키가 바뀌었거나 세션 토큰이 끊긴 경우도 다시 로그인하면 풀림
-        case "ExpiredToken", "ExpiredTokenException", "UnrecognizedClientException", "InvalidClientTokenId": .expiredSession
+        case "ExpiredToken", "ExpiredTokenException": .expiredSession
+        case "UnrecognizedClientException", "InvalidClientTokenId": .rejectedCredentials
         case "AccessDenied", "AccessDeniedException": .accessDenied
         case "PipelineNotFoundException": .pipelineNotFound
         default: .other
@@ -60,6 +63,10 @@ struct AWSError: LocalizedError, Sendable, Equatable {
         case .missingCredentials: L(
             "자격 증명 없음 · aws configure list\(profileOption) 로 확인",
             "No credentials · check with aws configure list\(profileOption)"
+        )
+        case .rejectedCredentials: L(
+            "자격 증명이 거절됨 · 키가 유효한지 aws configure list\(profileOption) 로 확인",
+            "Credentials rejected · check the keys with aws configure list\(profileOption)"
         )
         case .accessDenied: L("권한 없음 (AccessDenied)", "Access denied")
         case .pipelineNotFound: L("파이프라인이 없음 (이름 · 리전 확인)", "Pipeline not found (check the name and region)")
