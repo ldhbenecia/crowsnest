@@ -334,7 +334,12 @@ final class PipelineStore {
             }
             switch result {
             case .success(let loaded):
-                catalogs = loaded
+                // 숨기기만 하면 다시 안 불러와서, 불러오는 사이 숨긴 프로필은 지금 설정으로 다시 칠함
+                catalogs = loaded.map { catalog in
+                    var catalog = catalog
+                    catalog.isHidden = configuration.hiddenProfiles.contains(catalog.profile)
+                    return catalog
+                }
                 catalogError = nil
                 followRegionChanges()
             case .failure(let error):
