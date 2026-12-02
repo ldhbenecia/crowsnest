@@ -35,14 +35,20 @@ struct AWSCommandLine: Sendable {
 
     /// profile 은 실패했을 때 안내 문구에만 씀
     /// terminatesOnCancel 은 사람을 기다리는 명령만 — 자격 증명 조회 같은 건 호출한 쪽이 취소돼도 끝까지 받아서 캐시를 채움
-    func run(_ arguments: [String], profile: String? = nil, terminatesOnCancel: Bool = false) async throws -> Data {
+    /// timeout 은 사람을 안 기다리는 명령에만 — credential_process 헬퍼가 Touch ID 를 기다리며 멈추면 다른 프로필 조회까지 다 막혀서
+    func run(
+        _ arguments: [String],
+        profile: String? = nil,
+        terminatesOnCancel: Bool = false,
+        timeout: Duration = .seconds(60)
+    ) async throws -> Data {
         // 사람을 기다리는 명령이 자리를 오래 쥐고 있으면 다른 조회가 다 막혀서 상한에서 뺌
         guard !terminatesOnCancel else {
-            return try await launch(arguments, profile: profile, terminatesOnCancel: true)
+            return try await launch(arguments, profile: profile, terminatesOnCancel: true, timeout: nil)
         }
         await ProcessLimiter.shared.acquire()
         do {
-            let output = try await launch(arguments, profile: profile, terminatesOnCancel: false)
+            let output = try await launch(arguments, profile: profile, terminatesOnCancel: false, timeout: timeout)
             await ProcessLimiter.shared.release()
             return output
         } catch {
@@ -51,7 +57,7 @@ struct AWSCommandLine: Sendable {
         }
     }
 
-    private func launch(_ arguments: [String], profile: String?, terminatesOnCancel: Bool) async throws -> Data {
+    private func launch(_ arguments: [String], profile: String?, terminatesOnCancel: Bool, timeout: Duration?) async throws -> Data {
         let process = Process()
         process.executableURL = executableURL
         process.arguments = arguments
@@ -68,6 +74,15 @@ struct AWSCommandLine: Sendable {
         process.terminationHandler = { _ in exited.signal() }
         try process.run()
 
+        // 끝내면 파이프가 닫히고 종료 신호가 와서 아래 기다림도 같이 풀림
+        let watchdog: Task<Bool, Never>? = timeout.map { timeout in
+            Task {
+                guard (try? await Task.sleep(for: timeout)) != nil else { return false }
+                process.terminate()
+                return true
+            }
+        }
+
         // aws sso login 처럼 브라우저를 기다리다 버려진 명령이 계속 남지 않게
         let (outputData, errorData) = await withTaskCancellationHandler {
             // 한쪽만 먼저 읽으면 다른 쪽 파이프 버퍼가 차서 프로세스가 멈출 수 있음
@@ -80,6 +95,11 @@ struct AWSCommandLine: Sendable {
             if terminatesOnCancel { process.terminate() }
         }
 
+        watchdog?.cancel()
+        if let timeout, await watchdog?.value == true {
+            let seconds = Int(timeout.components.seconds)
+            throw AWSError(profile: profile, kind: .other, detail: L("aws 가 \(seconds)초 넘게 응답 없음", "aws didn't respond for \(seconds) seconds"))
+        }
         guard process.terminationStatus == 0 else {
             throw AWSError.commandLine(
                 profile: profile,
