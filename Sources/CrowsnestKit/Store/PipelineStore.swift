@@ -41,7 +41,7 @@ final class PipelineStore {
         if awsCLIPath == nil {
             notices.append(L(
                 "aws CLI 를 못 찾음 · brew install awscli 또는 설정 → AWS 에서 경로 지정",
-                "aws CLI not found · install it with brew install awscli or choose it in Settings → AWS"
+                "aws CLI not found · run brew install awscli or set it in Settings → AWS"
             ))
         }
         return notices

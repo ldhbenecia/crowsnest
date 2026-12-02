@@ -8,6 +8,8 @@ struct ProfileCatalog: Identifiable, Sendable {
     let loadError: String?
     /// 설정에서 숨긴 프로필 — 설정 창 목록엔 남기고 파이프라인은 조회하지 않음
     var isHidden = false
+    /// aws configure 에 적힌 리전 — 설정 창에서 덮어썼을 때 원래 값을 같이 보여주려고. 없으면 nil
+    var configuredRegion: String?
 
     var id: String { profile }
 }
@@ -68,9 +70,17 @@ struct CodePipelineService: Sendable {
     }
 
     private func catalog(of profile: String, configuration: AppConfiguration) async -> ProfileCatalog {
-        let region = await region(of: profile, configuration: configuration)
+        // 덮어썼어도 원래 값을 보여줘야 해서 늘 읽음 — 목록을 불러올 때만이라 폴링엔 영향 없음
+        let configuredRegion = await cli.configValue("region", profile: profile)
+        let region = configuration.regionOverrides[profile] ?? configuredRegion ?? configuration.defaultRegion
+        let catalog = { (pipelines: [String], loadError: String?) in
+            ProfileCatalog(
+                profile: profile, region: region, pipelines: pipelines, loadError: loadError,
+                isHidden: configuration.hiddenProfiles.contains(profile), configuredRegion: configuredRegion
+            )
+        }
         guard !configuration.hiddenProfiles.contains(profile) else {
-            return ProfileCatalog(profile: profile, region: region, pipelines: [], loadError: nil, isHidden: true)
+            return catalog([], nil)
         }
         do {
             var names: [String] = []
@@ -83,16 +93,9 @@ struct CodePipelineService: Sendable {
                 names += page.pipelines.map(\.name)
                 nextToken = page.nextToken
             } while nextToken != nil
-            return ProfileCatalog(profile: profile, region: region, pipelines: names.sorted(), loadError: nil)
+            return catalog(names.sorted(), nil)
         } catch {
-            return ProfileCatalog(profile: profile, region: region, pipelines: [], loadError: error.localizedDescription)
+            return catalog([], error.localizedDescription)
         }
-    }
-
-    private func region(of profile: String, configuration: AppConfiguration) async -> String {
-        if let override = configuration.regionOverrides[profile] {
-            return override
-        }
-        return await cli.configValue("region", profile: profile) ?? configuration.defaultRegion
     }
 }

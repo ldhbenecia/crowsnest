@@ -89,6 +89,29 @@ private func setting<Value>(_ store: PipelineStore, _ keyPath: WritableKeyPath<A
     )
 }
 
+/// 섹션 각주 — Form 은 각주를 내용 폭만큼만 잡아서 가운데로 떠 보여서 왼쪽에 붙임
+/// 문장마다 따로 줄을 잡음 — 이어 쓰면 한두 단어만 다음 줄로 넘어가서, 한 문장이 한 줄(13pt, 약 430pt)에 들어가게 씀
+private struct SettingsFooter: View {
+    let sentences: [String]
+
+    init(_ sentences: String...) {
+        self.sentences = sentences
+    }
+
+    init(sentences: [String]) {
+        self.sentences = sentences
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(sentences, id: \.self) { Text($0) }
+        }
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct GeneralSettings: View {
     let store: PipelineStore
     @State private var loginItem = LoginItem()
@@ -126,11 +149,10 @@ struct GeneralSettings: View {
             Section {
                 Toggle(L("새 버전 확인", "Check for updates"), isOn: setting(store, \.checkForUpdates))
             } footer: {
-                Text(L(
-                    "패널을 열 때 하루 한 번 GitHub 최신 릴리스만 확인하고, 새 버전이 있으면 패널 위에 알려줌",
-                    "Once a day when you open the panel, checks the latest GitHub release and shows a note at the top if it's newer"
+                SettingsFooter(L(
+                    "하루 한 번 패널을 열 때 GitHub 최신 릴리스를 보고 새 버전이 있으면 알려줌",
+                    "Once a day, opening the panel checks GitHub for a new release"
                 ))
-                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -158,11 +180,10 @@ struct GeneralSettings: View {
             } header: {
                 Text(L("갱신 주기", "Refresh Interval"))
             } footer: {
-                Text(L(
-                    "배포나 승인 대기가 있으면 패널과 상관없이 빠르게 갱신함. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중이거나 자리를 비웠을 때는 멈췄다가 돌아오면 바로 한 번 갱신함",
-                    "Refreshes quickly whenever something is deploying or awaiting approval. Pauses while the screen is off or locked, the Mac is asleep, or you're away, then refreshes as soon as you're back"
-                ))
-                    .foregroundStyle(.secondary)
+                SettingsFooter(
+                    L("배포나 승인 대기가 있으면 패널을 닫아 두어도 빠르게 갱신함", "Refreshes quickly while anything is deploying or awaiting approval."),
+                    L("화면이 꺼지거나 잠겼을 때, 잠자기 · 자리 비움 중엔 멈추고 돌아오면 갱신함", "Pauses while the screen is off or locked or you're away.")
+                )
             }
         }
         .formStyle(.grouped)
@@ -193,11 +214,7 @@ struct NotificationSettings: View {
             Section {
                 Toggle(L("배포 알림", "Deployment notifications"), isOn: setting(store, \.notificationsEnabled))
             } footer: {
-                Text(L(
-                    "진행 중이던 배포가 끝나거나 승인을 기다리기 시작할 때만 알림 — 앱을 켠 직후엔 울리지 않음",
-                    "Only when a running deployment finishes or starts waiting for approval — never right after launch"
-                ))
-                    .foregroundStyle(.secondary)
+                SettingsFooter(L("돌던 배포가 끝나거나 승인 대기에 들어갈 때만 알림", "Only when a running deployment finishes or needs approval"))
             }
 
             Section(L("알림 받을 일", "Notify me when")) {
@@ -238,11 +255,10 @@ struct AWSSettings: View {
             } header: {
                 Text("aws CLI")
             } footer: {
-                Text(L(
-                    "프로필 목록과 자격 증명을 읽을 때만 씀 — 파이프라인 조회는 앱이 API 를 직접 부름",
-                    "Only used to read profiles and credentials — pipelines are fetched from the API directly"
+                SettingsFooter(L(
+                    "프로필 · 자격 증명을 읽을 때만 씀. 파이프라인은 앱이 API 로 직접 조회함",
+                    "Only reads profiles and credentials. Pipelines come from the API."
                 ))
-                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -250,8 +266,7 @@ struct AWSSettings: View {
                     RegionOptions(current: store.configuration.defaultRegion)
                 }
             } footer: {
-                Text(L("aws configure 에 region 이 없는 프로필(SSO 전용 등)에 씀", "Used for profiles without a region in aws configure (e.g. SSO-only)"))
-                    .foregroundStyle(.secondary)
+                SettingsFooter(L("aws configure 에 region 이 없는 프로필(SSO 전용 등)에 씀", "Used for profiles without a region in aws configure (e.g. SSO-only)"))
             }
 
             ProfileSettings(store: store)
@@ -300,7 +315,16 @@ private struct ProfileSettings: View {
                             }
                         }
                     )) {
-                        Text(catalog.profile)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(catalog.profile)
+                            // 덮어쓴 상태면 원래 값을 보여줌 — 되돌리기는 오른쪽 메뉴의 맨 위 항목
+                            if store.configuration.regionOverrides[catalog.profile] != nil {
+                                Text(catalog.configuredRegion.map { L("aws configure 값 \($0)", "aws configure: \($0)") }
+                                    ?? L("aws configure 값 없음", "Not set in aws configure"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
                     .toggleStyle(.checkbox)
                     Spacer()
@@ -308,9 +332,9 @@ private struct ProfileSettings: View {
                         get: { store.configuration.regionOverrides[catalog.profile] },
                         set: { region in store.updateConfiguration { $0.regionOverrides[catalog.profile] = region } }
                     )) {
-                        // 덮어쓰지 않았을 때 catalog.region 은 aws configure 에서 읽은 값
-                        let configured = store.configuration.regionOverrides[catalog.profile] == nil ? " (\(catalog.region))" : ""
-                        Text(L("aws configure 따름\(configured)", "From aws configure\(configured)")).tag(String?.none)
+                        // aws configure 에 없으면 기본 리전을 씀 — 칸이 좁아서 그 값만 괄호로
+                        let followed = catalog.configuredRegion ?? store.configuration.defaultRegion
+                        Text(L("aws configure 따름 (\(followed))", "From aws configure (\(followed))")).tag(String?.none)
                         Divider()
                         RegionOptions(current: store.configuration.regionOverrides[catalog.profile], asOptional: true)
                     }
@@ -336,11 +360,10 @@ private struct ProfileSettings: View {
                 )
             }
         } footer: {
-            Text(L(
-                "체크를 끄면 그 프로필의 파이프라인이 패널 · 선택 목록에서 빠지고 조회도 안 함(다시 켜면 돌아옴)",
-                "Unchecked profiles are left out of the panel and the picker and are not polled (they come back when checked again)"
+            SettingsFooter(L(
+                "체크를 끄면 그 프로필은 패널 · 고르기 목록에서 빠지고 조회도 안 함",
+                "Unchecked profiles are hidden from the panel and not polled"
             ))
-                .foregroundStyle(.secondary)
         }
         .onAppear(perform: store.loadCatalogsIfNeeded)
         .sheet(isPresented: $isAddingProfile) {
@@ -394,12 +417,16 @@ struct AddRoleProfileSheet: View {
                         .pickerStyle(.segmented)
                     }
                 } footer: {
-                    Text(base == nil
-                        ? L("기준 프로필 설정을 읽는 중", "Reading the base profile")
+                    // 시트가 좁아서(각주 약 390pt) 영어는 두 문장으로 나눔
+                    SettingsFooter(sentences: base == nil
+                        ? [L("기준 프로필 설정을 읽는 중", "Reading the base profile")]
                         : usesSingleSignOn
-                        ? L("기준 프로필과 같은 SSO 로그인을 씀 — aws sso login 은 한 번이면 됨", "Uses the same SSO sign-in as the base profile — one aws sso login covers both")
-                        : L("기준 프로필의 자격 증명으로 이 롤을 assume 함 — MFA 가 필요한 롤은 못 씀", "Assumes this role with the base profile's credentials — roles that require MFA are not supported"))
-                        .foregroundStyle(.secondary)
+                        ? (Localization.isKorean
+                            ? ["기준 프로필과 같은 SSO 로그인을 씀 — aws sso login 은 한 번이면 됨"]
+                            : ["Uses the base profile's SSO sign-in.", "One aws sso login covers both."])
+                        : (Localization.isKorean
+                            ? ["기준 프로필의 자격 증명으로 이 롤을 assume 함. MFA 롤은 못 씀"]
+                            : ["Assumes this role with the base profile's credentials.", "Roles that require MFA aren't supported."]))
                 }
 
                 Section {
@@ -411,8 +438,7 @@ struct AddRoleProfileSheet: View {
                     }
                     TextField(L("새 프로필 이름", "New profile name"), text: $name, prompt: Text(verbatim: "team-readonly"))
                 } footer: {
-                    Text(L("~/.aws/config 에 추가됨 — 지울 때는 그 파일에서 직접", "Added to ~/.aws/config — remove it there if you no longer need it"))
-                        .foregroundStyle(.secondary)
+                    SettingsFooter(L("~/.aws/config 에 추가됨. 지울 때는 그 파일에서 직접 지움", "Added to ~/.aws/config. Remove it from that file to delete it."))
                 }
             }
             .formStyle(.grouped)
