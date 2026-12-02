@@ -8,8 +8,8 @@ private func snapshot(
     failureReason: String? = nil
 ) -> PipelineSnapshot {
     PipelineSnapshot(
-        ref: PipelineRef(profile: "sample", region: "ap-northeast-1", name: name),
-        execution: execution.map { ExecutionSummary(id: "exec", status: $0, startedAt: nil, updatedAt: nil, revision: nil) },
+        ref: .sample(name),
+        execution: execution.map { .stub($0, id: "exec") },
         stages: stages.enumerated().map { index, status in
             StageSnapshot(name: "Stage\(index + 1)", status: status, executionId: "exec", belongsToLatestExecution: true, actions: [])
         },
@@ -18,16 +18,12 @@ private func snapshot(
 }
 
 private func awaitingApproval(_ name: String) -> PipelineSnapshot {
-    let approval = ActionSnapshot(
-        name: "Approve", status: .inProgress, summary: nil, errorMessage: nil, externalURL: nil,
-        decidedBy: nil, isAwaitingApproval: true
-    )
-    return PipelineSnapshot(
-        ref: PipelineRef(profile: "sample", region: "ap-northeast-1", name: name),
-        execution: ExecutionSummary(id: "exec", status: .inProgress, startedAt: nil, updatedAt: nil, revision: nil),
+    PipelineSnapshot(
+        ref: .sample(name),
+        execution: .stub(.inProgress, id: "exec"),
         stages: [
             StageSnapshot(name: "Build", status: .succeeded, executionId: "exec", belongsToLatestExecution: true, actions: []),
-            StageSnapshot(name: "Approve", status: .inProgress, executionId: "exec", belongsToLatestExecution: true, actions: [approval]),
+            StageSnapshot(name: "Approve", status: .inProgress, executionId: "exec", belongsToLatestExecution: true, actions: [.pendingApproval]),
         ],
         failureReason: nil
     )
