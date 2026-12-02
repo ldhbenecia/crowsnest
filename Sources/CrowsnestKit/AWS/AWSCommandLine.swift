@@ -15,22 +15,32 @@ struct AWSCommandLine: Sendable {
         return environment
     }()
 
+    /// 정해진 brew · 기본 경로는 실행 가능한지만 봄 — Homebrew 를 admin 그룹 쓰기로 깔면 엄격 검사에 걸려 못 찾음이 뜸
     static func locate(preferredPath: String?) -> AWSCommandLine? {
-        let candidates = [preferredPath].compactMap { $0 } + (extraSearchPaths + ["/usr/bin"]).map { "\($0)/aws" }
-        return candidates
-            .first(where: isUsable)
-            .map { AWSCommandLine(executableURL: URL(fileURLWithPath: $0)) }
+        let chosen = preferredPath.flatMap { isUsable($0) ? $0 : nil }
+        let found = (extraSearchPaths + ["/usr/bin"]).map { "\($0)/aws" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        return (chosen ?? found).map { AWSCommandLine(executableURL: URL(fileURLWithPath: $0)) }
     }
 
-    /// config.json 만 바꿔서 다른 프로그램이 자격 증명을 받아 가지 못하게 — 이름이 aws 이고, 나 · root 만 고칠 수 있는 실행 파일만
     static func isUsable(_ path: String) -> Bool {
+        rejectionReason(forChosen: path) == nil
+    }
+
+    /// 직접 고른 경로만 — config.json 만 바꿔서 다른 프로그램이 자격 증명을 받아 가지 못하게 나 · root 만 고칠 수 있는 aws 만 씀
+    static func rejectionReason(forChosen path: String) -> String? {
         let url = URL(fileURLWithPath: path)
         let resolved = url.resolvingSymlinksInPath().path(percentEncoded: false)
-        guard url.lastPathComponent == "aws", FileManager.default.isExecutableFile(atPath: resolved),
+        guard url.lastPathComponent == "aws" else { return L("이름이 aws 인 파일이 아님", "Not a file named aws") }
+        guard FileManager.default.isExecutableFile(atPath: resolved),
               let attributes = try? FileManager.default.attributesOfItem(atPath: resolved),
               let owner = attributes[.ownerAccountID] as? NSNumber,
-              let permissions = attributes[.posixPermissions] as? NSNumber else { return false }
-        return (owner.uint32Value == 0 || owner.uint32Value == getuid()) && permissions.intValue & 0o022 == 0
+              let permissions = attributes[.posixPermissions] as? NSNumber else {
+            return L("파일이 없거나 실행할 수 없음", "Missing or not executable")
+        }
+        guard (owner.uint32Value == 0 || owner.uint32Value == getuid()) && permissions.intValue & 0o022 == 0 else {
+            return L("다른 사용자도 고칠 수 있는 파일이라 안 씀", "Other users can modify this file")
+        }
+        return nil
     }
 
     /// profile 은 실패했을 때 안내 문구에만 씀

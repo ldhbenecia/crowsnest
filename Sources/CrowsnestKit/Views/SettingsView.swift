@@ -508,9 +508,8 @@ private struct AWSCLIPathRow: View {
                         .foregroundStyle(.orange)
                         .lineLimit(1)
                         .truncationMode(.head)
-                    Text(isCustom
-                        ? L("고른 경로를 쓸 수 없음", "Can't use the chosen path")
-                        : L("brew · 기본 경로에 없음", "Not in Homebrew or default paths"))
+                    Text(store.configuration.awsCLIPath.map { AWSCommandLine.rejectionReason(forChosen: $0) ?? L("고른 경로를 쓸 수 없음", "Can't use the chosen path") }
+                        ?? L("brew · 기본 경로에 없음", "Not in Homebrew or default paths"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -538,8 +537,8 @@ private struct AWSCLIPathRow: View {
         panel.directoryURL = URL(fileURLWithPath: store.awsCLIPath.map { ($0 as NSString).deletingLastPathComponent } ?? "/usr/local/bin")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let path = url.path(percentEncoded: false)
-        guard AWSCommandLine.isUsable(path) else {
-            pickError = L("이름이 aws 이고 다른 사용자가 고칠 수 없는 실행 파일만 씀", "Choose an executable named aws that other users can't modify")
+        if let reason = AWSCommandLine.rejectionReason(forChosen: path) {
+            pickError = reason
             return
         }
         pickError = nil
