@@ -151,6 +151,7 @@ cd crowsnest
 | `pollIntervalSeconds` | `30` | 패널을 열어 두었고 도는 배포가 없을 때 갱신 주기(초) |
 | `backgroundPollIntervalSeconds` | `180` | 패널이 닫혀 있고 도는 배포가 없을 때 갱신 주기(초). 패널을 열면 바로 갱신함 |
 | `activePollIntervalSeconds` | `10` | 배포나 승인 대기 중일 때 갱신 주기(초). 패널과 상관없음 |
+| `idlePauseMinutes` | `10` | 키보드 · 마우스 입력이 이만큼(분) 없으면 배포 중이어도 갱신을 멈춤. `0` 이면 끔 |
 | `slowDownInLowPowerMode` | `true` | 저전력 모드면 모든 주기를 두 배로 |
 | `notificationsEnabled` | `true` | 알림 전체 켜기 · 끄기 |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | 종류별 알림 |
@@ -168,7 +169,7 @@ cd crowsnest
 - **부르는 API** — `ListPipelines` 는 파이프라인 고르기 화면이나 설정의 프로필 목록을 열 때, 거기서 AWS 설정을 바꿀 때만. 갱신할 때마다 고른 파이프라인마다 `GetPipelineState` 를 부르고, 배포가 돌고 있거나 스테이지가 바뀌었을 때만 `ListPipelineExecutions`(1건)를 더 부름. 승인 · 재시도 · 변경하는 API 는 부르지 않음
 - **자격 증명** — `aws configure export-credentials` 로 이미 있는 프로필의 것을 씀. CloudTrail 에는 본인 IAM 사용자 · 롤 세션으로 찍힘
 - **User-Agent** — 모든 요청에 `Crowsnest/<버전> (+https://github.com/ldhbenecia/crowsnest)` 를 붙여서 콘솔 · aws CLI 호출과 바로 구분됨
-- **주기** — 배포나 승인 대기 중이면 10초, 패널을 열어 두었으면 30초, 그 밖엔 3분. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때는 아무것도 안 보냄. 전부 실패하면 5분마다만 다시 시도함. 파이프라인 6개를 골라 두고 도는 배포가 없으면 한 시간에 `GetPipelineState` 약 120번(예전엔 720번)
+- **주기** — 배포나 승인 대기 중이면 10초, 패널을 열어 두었으면 30초, 그 밖엔 3분. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때, 키보드 · 마우스 입력이 10분(`idlePauseMinutes`) 없을 때는 배포 중이어도 아무것도 안 보냄. 충전기를 꽂아 화면이 켜진 채 자리를 비워도 조용함. 돌아왔는지는 30초마다 맥의 마지막 입력 시각만 보고(네트워크 호출 없음), 돌아오면 한 번 갱신해서 그사이 끝난 배포도 알림. 전부 실패하면 5분마다만 다시 시도함. 파이프라인 6개를 골라 두고 도는 배포가 없으면 자리에 있을 때 한 시간에 `GetPipelineState` 약 120번(예전엔 720번), 자리를 비우면 0번
 
 돌아가는 데 필요한 최소 정책. `ListPipelines` 는 리소스 단위 권한이 없어서 `"*"` 이고, 나머지 둘은 볼 파이프라인으로 좁힐 수 있음
 

@@ -149,6 +149,7 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `pollIntervalSeconds` | `30` | Refresh interval while the panel is open and nothing is running. |
 | `backgroundPollIntervalSeconds` | `180` | Refresh interval while the panel is closed and nothing is running. Opening the panel refreshes right away. |
 | `activePollIntervalSeconds` | `10` | Refresh interval while a deployment is running or waiting for approval, whether or not the panel is open. |
+| `idlePauseMinutes` | `10` | Stop refreshing after this many minutes without keyboard or mouse input, even during a deployment. `0` turns it off. |
 | `slowDownInLowPowerMode` | `true` | Double every interval in Low Power Mode. |
 | `notificationsEnabled` | `true` | Master switch for notifications. |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | Per-event notifications. |
@@ -166,7 +167,7 @@ For your security team: Crowsnest is a read-only client that calls the CodePipel
 - **Calls** — `ListPipelines` when you open the pipeline picker or the profile list in Settings, or change AWS settings there. Each refresh sends `GetPipelineState` for every selected pipeline, plus `ListPipelineExecutions` (one result) when a pipeline is running or its stages changed. Nothing that approves, retries, or changes a pipeline is ever called.
 - **Credentials** — taken from your existing profiles with `aws configure export-credentials`, so CloudTrail shows your own IAM user or role session.
 - **User agent** — every request carries `Crowsnest/<version> (+https://github.com/ldhbenecia/crowsnest)`, so the calls are easy to tell apart from the console or the aws CLI.
-- **How often** — every 10 seconds while a deployment is running or waiting for approval, every 30 seconds while the panel is open, and every 3 minutes otherwise. Nothing is sent while the screen is off or locked or the Mac is asleep, and if every call fails it retries only every 5 minutes. With 6 pipelines and nothing running, that is about 120 `GetPipelineState` calls an hour instead of 720 before.
+- **How often** — every 10 seconds while a deployment is running or waiting for approval, every 30 seconds while the panel is open, and every 3 minutes otherwise. Nothing is sent while the screen is off or locked, the Mac is asleep, or there has been no keyboard or mouse input for 10 minutes (`idlePauseMinutes`), even if a deployment is running, so a Mac left on a charger with the screen on stays quiet. Returning checks the local last-input time every 30 seconds without any network call, then refreshes once so anything that finished meanwhile is still notified. If every call fails it retries only every 5 minutes. With 6 pipelines and nothing running, that is about 120 `GetPipelineState` calls an hour while you're at the Mac, instead of 720 before, and none while you're away.
 
 The smallest policy that works. `ListPipelines` has no resource-level permissions, so it needs `"*"`; the other two can be limited to the pipelines people may watch:
 
