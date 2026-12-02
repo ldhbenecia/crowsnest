@@ -87,6 +87,11 @@ actor CredentialCache {
         entries[profile] = nil
     }
 
+    func recordRejection(_ profile: String, error: any Error) {
+        entries[profile] = nil
+        failures[profile] = (error, Date.now.addingTimeInterval(Self.failureLifetime))
+    }
+
     /// 새로고침 버튼 — 방금 로그인했을 수 있어서 실패 기억을 지움
     func forgetFailures() {
         failures.removeAll()

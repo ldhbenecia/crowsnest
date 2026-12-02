@@ -23,11 +23,17 @@ struct CodePipelineClient: Sendable {
         let used = try await credentials.credentials(for: profile)
         do {
             return try await send(operation, request, profile: profile, region: region, credentials: used)
-        } catch let error as AWSError where error.kind == .expiredSession {
+        } catch let error as AWSError where error.kind.isCredentialRejection {
             // 임시 키가 예정보다 일찍 끊긴 경우 — 한 번만 새로 받아서 다시 해봄
             await credentials.invalidate(profile, rejected: used)
             let renewed = try await credentials.credentials(for: profile)
-            return try await send(operation, request, profile: profile, region: region, credentials: renewed)
+            do {
+                return try await send(operation, request, profile: profile, region: region, credentials: renewed)
+            } catch let error as AWSError where error.kind.isCredentialRejection {
+                // 새로 받은 키도 거절이면 고칠 때까지 같음 — 조회마다 aws 를 다시 띄우지 않게 실패로 기억
+                await credentials.recordRejection(profile, error: error)
+                throw error
+            }
         }
     }
 
