@@ -38,6 +38,11 @@ struct AWSConfigFile: Sendable {
         return String(name.dropFirst("profile ".count)).trimmingCharacters(in: .whitespaces)
     }
 
+    /// aws sso login 으로 풀 수 있는 프로필인지 — 파일에 없으면 nil
+    func usesSingleSignOn(_ profile: String) -> Bool? {
+        sections[profile].map { $0["sso_session"] != nil || $0["sso_start_url"] != nil }
+    }
+
     /// 바깥 nil 은 파일에 그 프로필이 없음, 안쪽 nil 은 프로필은 있는데 리전이 없음
     func region(of profile: String) -> String?? {
         guard let section = sections[profile] else { return nil }

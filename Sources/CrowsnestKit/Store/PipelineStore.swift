@@ -57,6 +57,8 @@ final class PipelineStore {
     @ObservationIgnored private var isPanelOpen = false
     @ObservationIgnored private var catalogStamp: AWSConfigStamp?  // 목록을 불러올 때의 ~/.aws 설정 파일 상태
     @ObservationIgnored private var isCatalogReloadPending = false
+    @ObservationIgnored private var configFile = AWSConfigFile()  // 로그인 버튼을 SSO 프로필에만 띄우려고 — 파일이 바뀔 때만 다시 읽음
+    @ObservationIgnored private var configFileStamp: AWSConfigStamp?
     @ObservationIgnored private var signInTask: Task<Void, Never>?
 
     private init() {
@@ -216,7 +218,9 @@ final class PipelineStore {
 
     var profilesNeedingSignIn: [String] {
         var seen = Set<String>()
-        return orderedSnapshots.filter(\.needsSignIn).map(\.ref.profile).filter { seen.insert($0).inserted }
+        // 고정 키 · 롤 프로필은 sso login 이 실패만 해서 버튼을 안 띄움 — 파일에서 못 찾은 프로필은 띄움
+        return orderedSnapshots.filter(\.needsSignIn).map(\.ref.profile)
+            .filter { (configFile.usesSingleSignOn($0) ?? true) && seen.insert($0).inserted }
     }
 
     /// 터미널을 열지 않고 aws sso login 을 띄움 — 브라우저 인증이 끝나면 바로 다시 조회
@@ -356,7 +360,12 @@ final class PipelineStore {
     private func refresh() async {
         guard let service else { return }
         // 프로필을 더하거나 계정을 바꿨으면 재시작 없이 설정 · 고르기 화면에 반영 — 조회마다 stat 두 번이라 쌈
-        if hasLoadedCatalogs, AWSConfigStamp.current() != catalogStamp { reloadCatalogs() }
+        let stamp = AWSConfigStamp.current()
+        if stamp != configFileStamp {
+            configFile = AWSConfigFile.load()
+            configFileStamp = stamp
+        }
+        if hasLoadedCatalogs, stamp != catalogStamp { reloadCatalogs() }
         let targets = visibleSelection
         let previous = snapshots
         isRefreshing = true

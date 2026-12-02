@@ -35,3 +35,21 @@ struct AWSConfigFileTests {
         #expect(file.region(of: "sample") == nil)
     }
 }
+
+struct SingleSignOnProfileTests {
+    @Test func sso_설정이_있는_프로필만_로그인으로_풀_수_있다() {
+        let file = AWSConfigFile(parsing: """
+            [profile sample-sso]
+            sso_session = sample
+            [profile sample-legacy-sso]
+            sso_start_url = https://example.awsapps.com/start
+            [profile sample-keys]
+            region = us-east-1
+            """)
+
+        #expect(file.usesSingleSignOn("sample-sso") == true)
+        #expect(file.usesSingleSignOn("sample-legacy-sso") == true)
+        #expect(file.usesSingleSignOn("sample-keys") == false)
+        #expect(file.usesSingleSignOn("credentials-only") == nil)
+    }
+}
