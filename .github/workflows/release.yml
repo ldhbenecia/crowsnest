@@ -12,7 +12,8 @@ jobs:
   release:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      # 릴리스 파일을 올리는 권한이 있어서 태그 대신 커밋으로 고정 — 태그가 옮겨져도 다른 코드가 안 돌게
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           # 릴리스 노트가 직전 태그부터의 커밋을 읽어서 히스토리 · 태그를 전부 받음
           fetch-depth: 0
