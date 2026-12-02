@@ -6,6 +6,8 @@ struct PollSchedule {
     static let allFailingSeconds = 300
     /// 설정 파일에 너무 작은 값을 적어도 AWS 를 몰아서 부르지 않게
     static let minimumSeconds = 5
+    /// 아주 큰 값을 적어도 곱하다 넘쳐서 앱이 죽지 않게
+    static let maximumSeconds = 24 * 60 * 60
 
     let conditions: [PipelineCondition]
     let isPanelOpen: Bool
@@ -26,6 +28,6 @@ struct PollSchedule {
         }
         // 저전력 모드면 배터리를 아끼라는 뜻이라 두 배로 늘림
         let multiplier = configuration.slowDownInLowPowerMode && isLowPowerMode ? 2 : 1
-        return max(Self.minimumSeconds, base) * multiplier
+        return min(max(Self.minimumSeconds, base), Self.maximumSeconds) * multiplier
     }
 }

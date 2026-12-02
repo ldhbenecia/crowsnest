@@ -96,6 +96,13 @@ struct DeployNotificationTests {
         #expect(DeployNotification.make(previous: snapshot.condition, snapshot: snapshot) == nil)
     }
 
+    @Test func 멈춘_사이_시작해서_끝난_실행도_실행_ID_가_바뀌었으면_알린다() throws {
+        let snapshot = try snapshot("Failed", lastAction: failedBuild)
+
+        #expect(DeployNotification.make(previous: .finished(.succeeded), previousExecutionId: "exec-0", snapshot: snapshot)?.kind == .failed)
+        #expect(DeployNotification.make(previous: .finished(.succeeded), previousExecutionId: "exec-1", snapshot: snapshot) == nil)
+    }
+
     @Test func 실패는_어느_단계에서_실패했는지_알린다() throws {
         let snapshot = try snapshot("Failed", lastAction: failedBuild)
 

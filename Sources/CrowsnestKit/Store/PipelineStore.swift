@@ -53,6 +53,8 @@ final class PipelineStore {
     /// 미리보기 스토어는 알림 권한을 묻지 않게 nil
     @ObservationIgnored private let notifier: Notifier?
     @ObservationIgnored private var previousConditions: [PipelineRef: PipelineCondition] = [:]
+    /// 마지막으로 본 실행 — 멈춘 사이 통째로 지나간 실행도 알리려고
+    @ObservationIgnored private var previousExecutionIds: [PipelineRef: String] = [:]
     /// 이걸 취소하면 폴링 루프가 기다리지 않고 바로 다음 갱신으로 넘어감
     @ObservationIgnored private var pendingSleep: Task<Bool, Never>?
     /// 갱신 도중에 들어온 요청 — 끝나자마자 한 번 더 돌게
@@ -149,12 +151,19 @@ final class PipelineStore {
                 return catalog
             }
         }
+        for ref in selection where updated.hiddenProfiles.contains(ref.profile) && !previous.hiddenProfiles.contains(ref.profile) {
+            forget(ref)
+        }
         // 알림 · 소리 같은 건 다음 조회를 기다려도 됨 — 바로 조회하는 건 결과가 달라지는 설정만
-        if pathChanged || regionsChanged || updated.hiddenProfiles != previous.hiddenProfiles
-            || updated.pollIntervalSeconds != previous.pollIntervalSeconds
-            || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds
-            || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds {
+        if pathChanged || regionsChanged || updated.hiddenProfiles != previous.hiddenProfiles {
             requestRefresh()
+        } else if updated.pollIntervalSeconds != previous.pollIntervalSeconds
+            || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds
+            || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds
+            || updated.idlePauseMinutes != previous.idlePauseMinutes
+            || updated.slowDownInLowPowerMode != previous.slowDownInLowPowerMode {
+            // 주기만 바뀌면 결과는 같아서 AWS 를 다시 부르지 않고 기다릴 시간만 새로 잡음
+            reschedule()
         }
     }
 
@@ -352,12 +361,18 @@ final class PipelineStore {
         let followed = Self.selection(selection, followingRegionsOf: catalogs)
         guard followed != selection else { return }
         for ref in selection where !followed.contains(ref) {
-            snapshots[ref] = nil
-            previousConditions[ref] = nil
+            forget(ref)
         }
         selection = followed
         Preferences.selection = selection
         requestRefresh()
+    }
+
+    /// 다시 보게 됐을 때 오래전 상태와 비교해 엉뚱한 알림이 나가지 않게 처음 보는 것처럼 둠
+    private func forget(_ ref: PipelineRef) {
+        snapshots[ref] = nil
+        previousConditions[ref] = nil
+        previousExecutionIds[ref] = nil
     }
 
     nonisolated static func selection(_ selection: [PipelineRef], followingRegionsOf catalogs: [ProfileCatalog]) -> [PipelineRef] {
@@ -371,8 +386,7 @@ final class PipelineStore {
     func toggle(_ ref: PipelineRef) {
         if let index = selection.firstIndex(of: ref) {
             selection.remove(at: index)
-            snapshots[ref] = nil
-            previousConditions[ref] = nil
+            forget(ref)
         } else {
             selection.append(ref)
             requestRefresh()
@@ -462,7 +476,7 @@ final class PipelineStore {
 
     /// 0 분이면 끔
     nonisolated static func isUserIdle(secondsSinceInput: TimeInterval, pauseMinutes: Int) -> Bool {
-        pauseMinutes > 0 && secondsSinceInput >= TimeInterval(pauseMinutes * 60)
+        pauseMinutes > 0 && secondsSinceInput >= TimeInterval(pauseMinutes) * 60
     }
 
     /// 다음 갱신 시각을 다시 계산하게 대기만 깨움 — 갱신은 주기가 됐을 때만
@@ -549,7 +563,9 @@ final class PipelineStore {
         // 조회 실패는 상태를 모르는 것 — 직전 상태를 남겨둬야 인증이 풀린 뒤 끝난 실행도 알림
         if condition.isUnavailable { return }
         let previous = previousConditions.updateValue(condition, forKey: snapshot.ref)
-        guard let notification = DeployNotification.make(previous: previous, snapshot: snapshot),
+        let previousExecutionId = previousExecutionIds[snapshot.ref]
+        previousExecutionIds[snapshot.ref] = snapshot.execution?.id
+        guard let notification = DeployNotification.make(previous: previous, previousExecutionId: previousExecutionId, snapshot: snapshot),
               configuration.allows(notification.kind) else { return }
         logger.info("\(snapshot.ref.id, privacy: .private(mask: .hash)) \(condition.label, privacy: .public)")
         notifier?.post(

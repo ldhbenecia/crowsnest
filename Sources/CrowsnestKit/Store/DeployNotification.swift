@@ -16,15 +16,18 @@ struct DeployNotification: Equatable {
     let body: String
 
     /// 돌던 실행이 끝났거나 승인을 기다리기 시작했을 때만 — 앱을 켠 직후 첫 조회에선 안 울림
-    static func make(previous: PipelineCondition?, snapshot: PipelineSnapshot) -> DeployNotification? {
-        guard let previous, previous.isActive else { return nil }
+    /// 자리 비움 · 잠금으로 멈춘 사이 시작해서 끝난 실행은 돌고 있는 걸 못 봤어도 실행 ID 가 바뀐 걸로 알아봄
+    static func make(previous: PipelineCondition?, previousExecutionId: String? = nil, snapshot: PipelineSnapshot) -> DeployNotification? {
+        guard let previous else { return nil }
+        let isNewRun = previousExecutionId != nil && snapshot.execution?.id != previousExecutionId
+        guard previous.isActive || isNewRun else { return nil }
         let name = snapshot.ref.name
         let profile = snapshot.ref.profile
 
         switch snapshot.condition {
         case .awaitingApproval(let progress):
             // 스테이지 안 필드가 바뀌어도 같은 대기라 이전 상태 종류만 봄
-            if previous.isAwaitingApproval { return nil }
+            if previous.isAwaitingApproval && !isNewRun { return nil }
             return DeployNotification(
                 kind: .awaitingApproval,
                 title: L("\(name) 승인 필요", "\(name) needs approval"),
