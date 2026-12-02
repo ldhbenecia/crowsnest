@@ -51,6 +51,7 @@ final class PipelineStore {
     @ObservationIgnored private var isRefreshRequested = false  // 갱신 도중에 들어온 요청 — 끝나자마자 한 번 더 돌게
     @ObservationIgnored private var suspendReasons: Set<SuspendReason> = []  // 하나라도 남으면 폴링을 멈춤 — 이유마다 따로 둬야 잠긴 채 화면만 켰을 때 다시 안 돎
     @ObservationIgnored private var isPanelOpen = false
+    @ObservationIgnored private var catalogStamp: AWSConfigStamp?  // 목록을 불러올 때의 ~/.aws 설정 파일 상태
     @ObservationIgnored private var isCatalogReloadPending = false
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var lastUpdateCheck: Date?
@@ -318,6 +319,7 @@ final class PipelineStore {
         }
         hasLoadedCatalogs = true
         isLoadingCatalogs = true
+        catalogStamp = AWSConfigStamp.current()
         let requested = configuration
         Task {
             let result: Result<[ProfileCatalog], any Error>
@@ -535,6 +537,8 @@ final class PipelineStore {
 
     private func refresh() async {
         guard let service else { return }
+        // 프로필을 더하거나 계정을 바꿨으면 재시작 없이 설정 · 고르기 화면에 반영 — 조회마다 stat 두 번이라 쌈
+        if hasLoadedCatalogs, AWSConfigStamp.current() != catalogStamp { reloadCatalogs() }
         let targets = visibleSelection
         let previous = snapshots
         isRefreshing = true
