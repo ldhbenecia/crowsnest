@@ -5,6 +5,8 @@
       "Bash(./script/test.sh:*)",
       "Bash(./script/build_and_run.sh:*)",
       "Bash(./script/make_icon.sh)",
+      "Bash(./script/screenshots.sh)",
+      "Bash(./script/release_notes.sh:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
