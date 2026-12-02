@@ -139,25 +139,28 @@ final class PipelineStore {
         let regionsChanged = updated.defaultRegion != previous.defaultRegion || updated.regionOverrides != previous.regionOverrides
         // 숨기기는 목록에서 빼기만 하면 되고, 다시 보이게 할 때만 그 프로필의 파이프라인을 받아와야 함
         let unhidden = !Set(previous.hiddenProfiles).subtracting(updated.hiddenProfiles).isEmpty
+        let newlyHidden = Set(updated.hiddenProfiles).subtracting(previous.hiddenProfiles)
         if pathChanged {
             connect()
         }
         if pathChanged || regionsChanged || unhidden {
             if hasLoadedCatalogs { reloadCatalogs() }
-        } else if updated.hiddenProfiles != previous.hiddenProfiles {
+        } else if !newlyHidden.isEmpty {
             catalogs = catalogs.map { catalog in
                 var catalog = catalog
                 catalog.isHidden = updated.hiddenProfiles.contains(catalog.profile)
                 return catalog
             }
         }
-        for ref in selection where updated.hiddenProfiles.contains(ref.profile) && !previous.hiddenProfiles.contains(ref.profile) {
+        for ref in selection where newlyHidden.contains(ref.profile) {
             forget(ref)
         }
         // 알림 · 소리 같은 건 다음 조회를 기다려도 됨 — 바로 조회하는 건 결과가 달라지는 설정만
-        if pathChanged || regionsChanged || updated.hiddenProfiles != previous.hiddenProfiles {
+        // 숨기기는 화면에서 빼기만 해서 다시 조회할 게 없고, 남은 파이프라인 상태에 맞춰 주기만 다시 잡음
+        if pathChanged || regionsChanged || unhidden {
             requestRefresh()
-        } else if updated.pollIntervalSeconds != previous.pollIntervalSeconds
+        } else if !newlyHidden.isEmpty
+            || updated.pollIntervalSeconds != previous.pollIntervalSeconds
             || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds
             || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds
             || updated.idlePauseMinutes != previous.idlePauseMinutes
