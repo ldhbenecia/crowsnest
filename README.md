@@ -21,7 +21,7 @@
 - **Notifications that mean something** — you get notified when a deployment finishes (succeeded or failed) and when it starts waiting for a manual approval. An approval someone rejected on purpose is shown as **rejected**, not as a failure.
 - **Why it failed, right there** — the failing action's error message and a link to its build log, without opening the console.
 - **Zero setup** — uses the AWS profiles and SSO sessions already on your Mac. Profiles and pipelines are discovered automatically; nothing is hard-coded.
-- **Light on battery** — polling calls the CodePipeline API directly instead of spawning `aws` processes, pauses while the screen is off or locked, slows down in Low Power Mode, and stops animations while the panel is closed.
+- **Light on battery** — polling calls the CodePipeline API directly instead of spawning `aws` processes, pauses while the screen is off or locked or the Mac is asleep, refreshes less often while the panel is closed and nothing is running, slows down in Low Power Mode, and stops animations while the panel is closed.
 
 <p align="center">
   <picture>
@@ -115,7 +115,7 @@ Open **Settings** from the `···` menu in the panel header, or press ⌘, whil
   <img src="docs/images/settings-aws.png" width="556" alt="AWS settings: aws CLI path, default region and per-profile visibility and region">
 </p>
 
-- **General** — language, open at login, group the panel by AWS profile (role), check for updates, refresh interval while idle and while a deployment runs, slow down in Low Power Mode.
+- **General** — language, open at login, group the panel by AWS profile (role), check for updates, refresh intervals (panel open, panel closed, while deploying or awaiting approval), slow down in Low Power Mode.
 - **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected) and toggle the sound.
 - **AWS** — the `aws` executable in use, default region, and for every profile whether to show it and which region to use.
 
@@ -146,9 +146,10 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `regionOverrides` | `{}` | Region per profile, e.g. `{"billing-team": "us-west-2"}`. Pipelines you already picked follow the new region. |
 | `hiddenProfiles` | `[]` | Profiles to leave out. Their pipelines disappear from the panel and are not polled until shown again. |
 | `awsCLIPath` | — | Path to the `aws` executable. When empty, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` are searched. |
-| `pollIntervalSeconds` | `30` | Refresh interval when nothing is running. |
-| `activePollIntervalSeconds` | `10` | Refresh interval while a deployment is running. |
-| `slowDownInLowPowerMode` | `true` | Double both intervals in Low Power Mode. |
+| `pollIntervalSeconds` | `30` | Refresh interval while the panel is open and nothing is running. |
+| `backgroundPollIntervalSeconds` | `180` | Refresh interval while the panel is closed and nothing is running. Opening the panel refreshes right away. |
+| `activePollIntervalSeconds` | `10` | Refresh interval while a deployment is running or waiting for approval, whether or not the panel is open. |
+| `slowDownInLowPowerMode` | `true` | Double every interval in Low Power Mode. |
 | `notificationsEnabled` | `true` | Master switch for notifications. |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | Per-event notifications. |
 | `notificationSound` | `true` | Play a sound with notifications. |
@@ -157,6 +158,15 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `checkForUpdates` | `true` | Once a day, when the panel opens, check the latest GitHub release and show a note if it's newer. Only that one request is sent. |
 
 If every pipeline fails to load (offline, expired session), Crowsnest retries every 5 minutes until you press refresh.
+
+## What AWS sees
+
+For your security team: Crowsnest is a read-only client that calls the CodePipeline API with your own credentials.
+
+- **Calls** — `ListPipelines` when you open the pipeline picker or the profile list in Settings, or change AWS settings there. Each refresh sends `GetPipelineState` for every selected pipeline, plus `ListPipelineExecutions` (one result) when a pipeline is running or its stages changed. Nothing that approves, retries, or changes a pipeline is ever called.
+- **Credentials** — taken from your existing profiles with `aws configure export-credentials`, so CloudTrail shows your own IAM user or role session.
+- **User agent** — every request carries `Crowsnest/<version> (+https://github.com/ldhbenecia/crowsnest)`, so the calls are easy to tell apart from the console or the aws CLI.
+- **How often** — every 10 seconds while a deployment is running or waiting for approval, every 30 seconds while the panel is open, and every 3 minutes otherwise. Nothing is sent while the screen is off or locked or the Mac is asleep, and if every call fails it retries only every 5 minutes. With 6 pipelines and nothing running, that is about 120 `GetPipelineState` calls an hour instead of 720 before.
 
 ## Troubleshooting
 

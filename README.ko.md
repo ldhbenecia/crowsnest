@@ -23,7 +23,7 @@
 - **꼭 필요한 알림만** — 배포가 끝나면(성공 · 실패) 그리고 수동 승인을 기다리기 시작하면 알림. 사람이 일부러 반려한 건 실패가 아니라 **반려됨** 으로 따로 보여줌
 - **실패 이유를 바로** — 실패한 액션의 에러 메시지와 빌드 로그 링크를 콘솔을 안 열고 봄
 - **설정할 게 없음** — 맥에 이미 있는 AWS 프로필 · SSO 세션을 그대로 씀. 프로필과 파이프라인을 자동으로 찾아서 따로 적을 게 없음
-- **배터리를 거의 안 씀** — 폴링할 때 `aws` 프로세스를 띄우지 않고 CodePipeline API 를 직접 부름. 화면이 꺼지거나 잠기면 멈추고, 저전력 모드면 천천히, 패널이 닫혀 있으면 애니메이션도 멈춤
+- **배터리를 거의 안 씀** — 폴링할 때 `aws` 프로세스를 띄우지 않고 CodePipeline API 를 직접 부름. 화면이 꺼지거나 잠기거나 맥이 잠자기 중이면 멈추고, 패널이 닫혀 있고 도는 배포가 없으면 뜸하게, 저전력 모드면 천천히, 패널이 닫혀 있으면 애니메이션도 멈춤
 
 <p align="center">
   <picture>
@@ -117,7 +117,7 @@ cd crowsnest
   <img src="docs/images/settings-aws.png" width="556" alt="AWS 설정: aws CLI 경로, 기본 리전, 프로필별 보이기와 리전">
 </p>
 
-- **일반** — 언어, 로그인할 때 자동 실행, 패널을 AWS 프로필(롤)별로 묶기, 새 버전 확인, 쉴 때 · 배포 중일 때 갱신 주기, 저전력 모드에서 천천히
+- **일반** — 언어, 로그인할 때 자동 실행, 패널을 AWS 프로필(롤)별로 묶기, 새 버전 확인, 갱신 주기(패널을 열어 두었을 때 · 닫혀 있을 때 · 배포나 승인 대기 중일 때), 저전력 모드에서 천천히
 - **알림** — 종류별로 켜고 끄기(성공 · 실패와 중지 · 승인 필요 · 반려), 소리
 - **AWS** — 쓰는 `aws` 실행 파일, 기본 리전, 프로필마다 보일지와 쓸 리전
 
@@ -148,9 +148,10 @@ cd crowsnest
 | `regionOverrides` | `{}` | 프로필별 리전. 예: `{"billing-team": "us-west-2"}`. 이미 고른 파이프라인도 새 리전을 따라감 |
 | `hiddenProfiles` | `[]` | 뺄 프로필. 그 파이프라인은 패널에서 빠지고 다시 보이게 할 때까지 조회하지 않음 |
 | `awsCLIPath` | — | `aws` 실행 파일 경로. 비우면 `/opt/homebrew/bin` · `/usr/local/bin` · `/usr/bin` 에서 찾음 |
-| `pollIntervalSeconds` | `30` | 쉴 때 갱신 주기(초) |
-| `activePollIntervalSeconds` | `10` | 배포 중일 때 갱신 주기(초) |
-| `slowDownInLowPowerMode` | `true` | 저전력 모드면 두 주기를 두 배로 |
+| `pollIntervalSeconds` | `30` | 패널을 열어 두었고 도는 배포가 없을 때 갱신 주기(초) |
+| `backgroundPollIntervalSeconds` | `180` | 패널이 닫혀 있고 도는 배포가 없을 때 갱신 주기(초). 패널을 열면 바로 갱신함 |
+| `activePollIntervalSeconds` | `10` | 배포나 승인 대기 중일 때 갱신 주기(초). 패널과 상관없음 |
+| `slowDownInLowPowerMode` | `true` | 저전력 모드면 모든 주기를 두 배로 |
 | `notificationsEnabled` | `true` | 알림 전체 켜기 · 끄기 |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | 종류별 알림 |
 | `notificationSound` | `true` | 알림 소리 |
@@ -159,6 +160,15 @@ cd crowsnest
 | `checkForUpdates` | `true` | 패널을 열 때 하루 한 번 GitHub 최신 릴리스를 확인하고 새 버전이면 알려줌. 그 요청 하나만 보냄 |
 
 모든 파이프라인 조회가 실패하면(오프라인 · 세션 만료) 새로고침을 누르기 전까지 5분마다만 다시 시도함
+
+## AWS 에서는 어떻게 보이나
+
+보안 담당자에게 그대로 보여줘도 되게 정리함. Crowsnest 는 각자의 자격 증명으로 CodePipeline API 를 읽기만 하는 클라이언트임
+
+- **부르는 API** — `ListPipelines` 는 파이프라인 고르기 화면이나 설정의 프로필 목록을 열 때, 거기서 AWS 설정을 바꿀 때만. 갱신할 때마다 고른 파이프라인마다 `GetPipelineState` 를 부르고, 배포가 돌고 있거나 스테이지가 바뀌었을 때만 `ListPipelineExecutions`(1건)를 더 부름. 승인 · 재시도 · 변경하는 API 는 부르지 않음
+- **자격 증명** — `aws configure export-credentials` 로 이미 있는 프로필의 것을 씀. CloudTrail 에는 본인 IAM 사용자 · 롤 세션으로 찍힘
+- **User-Agent** — 모든 요청에 `Crowsnest/<버전> (+https://github.com/ldhbenecia/crowsnest)` 를 붙여서 콘솔 · aws CLI 호출과 바로 구분됨
+- **주기** — 배포나 승인 대기 중이면 10초, 패널을 열어 두었으면 30초, 그 밖엔 3분. 화면이 꺼지거나 잠겼을 때, 맥이 잠자기 중일 때는 아무것도 안 보냄. 전부 실패하면 5분마다만 다시 시도함. 파이프라인 6개를 골라 두고 도는 배포가 없으면 한 시간에 `GetPipelineState` 약 120번(예전엔 720번)
 
 ## 문제 해결
 
