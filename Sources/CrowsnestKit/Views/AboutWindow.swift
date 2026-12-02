@@ -62,7 +62,7 @@ final class AppWindow: NSObject, NSWindowDelegate {
 @MainActor
 public enum AboutWindow {
     private static let window = AppWindow(
-        title: { L("Crowsnest 정보", "About Crowsnest") },
+        title: { AppCommand.about.title },
         hidesTitleBar: true,
         content: LanguageScope(store: .shared) { AboutView() }
     )

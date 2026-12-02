@@ -2,7 +2,7 @@ import AppKit
 
 /// 배의 닻 — 메뉴바 템플릿 아이콘과 앱 아이콘이 같은 모양을 씀
 public enum CrowsnestGlyph {
-    public static let gridSize: CGFloat = 18  // y 는 아래로 커짐
+    static let gridSize: CGFloat = 18  // y 는 아래로 커짐
 
     private static let armCenter = CGPoint(x: 9, y: 9.6)  // 팔 원호는 몸통 아래쪽을 감싸고 양 끝이 위로 올라감
     private static let armRadius: CGFloat = 5.6

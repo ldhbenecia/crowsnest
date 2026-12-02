@@ -139,17 +139,13 @@ private struct PanelMenu: View {
 
     var body: some View {
         Menu {
-            Button(L("설정…", "Settings…")) { SettingsWindow.show() }
-                .keyboardShortcut(",")
-            Button(L("Crowsnest 정보", "About Crowsnest")) { AboutWindow.show() }
-            Button(L("버그 제보…", "Report a Bug…")) { NSWorkspace.shared.open(BuildInfo.current.bugReportURL) }
+            AppCommandButton(command: .settings)
+            AppCommandButton(command: .about)
+            AppCommandButton(command: .reportBug)
             Divider()
-            Button(L("Crowsnest 종료", "Quit Crowsnest")) { NSApplication.shared.terminate(nil) }
-                .keyboardShortcut("q")
+            AppCommandButton(command: .quit)
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 26, height: 26)
+            ToolbarIcon(systemName: "ellipsis")
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
@@ -157,7 +153,7 @@ private struct PanelMenu: View {
         .fixedSize()
         .foregroundStyle(.secondary)
         // 메뉴 라벨 안에 깐 배경은 안 그려져서 바깥에 깔아 옆 버튼들과 같은 호버 모양을 냄
-        .background(.quaternary.opacity(isHovered ? 1 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .hoverBackground(isHovered)
         .onHover { isHovered = $0 }
         .help(L("더 보기", "More"))
     }

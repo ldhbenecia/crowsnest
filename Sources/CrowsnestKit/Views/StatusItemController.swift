@@ -53,9 +53,9 @@ final class StatusItemController: NSObject {
     private func showContextMenu() {
         guard let statusItem, let button = statusItem.button else { return }
         let menu = NSMenu()
-        menu.addItem(ClosureMenuItem(L("Crowsnest 정보", "About Crowsnest")) { AboutWindow.show() })
+        menu.addItem(CommandMenuItem(.about))
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(L("Crowsnest 종료", "Quit Crowsnest"), keyEquivalent: "q") { NSApp.terminate(nil) })
+        menu.addItem(CommandMenuItem(.quit))
         statusItem.menu = menu
         button.performClick(nil)
         statusItem.menu = nil
@@ -173,12 +173,12 @@ private final class PanelWindow: NSPanel {
 
 /// 메뉴는 메인 스레드에서만 눌림
 @MainActor
-private final class ClosureMenuItem: NSMenuItem {
-    private let handler: () -> Void
+private final class CommandMenuItem: NSMenuItem {
+    private let command: AppCommand
 
-    init(_ title: String, keyEquivalent: String = "", handler: @escaping () -> Void) {
-        self.handler = handler
-        super.init(title: title, action: #selector(runHandler), keyEquivalent: keyEquivalent)
+    init(_ command: AppCommand) {
+        self.command = command
+        super.init(title: command.title, action: #selector(runHandler), keyEquivalent: command.keyEquivalent.map(String.init) ?? "")
         target = self
     }
 
@@ -188,6 +188,6 @@ private final class ClosureMenuItem: NSMenuItem {
     }
 
     @objc private func runHandler() {
-        handler()
+        command.perform()
     }
 }

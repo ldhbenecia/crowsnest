@@ -24,13 +24,57 @@ public struct CrowsnestMenuBar: Scene {
         Settings { EmptyView() }
             .commands {
                 CommandGroup(replacing: .appInfo) {
-                    Button(L("Crowsnest 정보", "About Crowsnest")) { AboutWindow.show() }
+                    AppCommandButton(command: .about)
                 }
                 CommandGroup(replacing: .appSettings) {
-                    Button(L("설정…", "Settings…")) { SettingsWindow.show() }
-                        .keyboardShortcut(",")
+                    AppCommandButton(command: .settings)
                 }
                 CommandGroup(replacing: .newItem) {}
             }
+    }
+}
+
+/// 패널 메뉴 · 우클릭 메뉴 · 앱 메뉴에 같이 들어가는 항목 — 어느 메뉴든 문구 · 단축키가 같게
+enum AppCommand {
+    case settings, about, reportBug, quit
+
+    var title: String {
+        switch self {
+        case .settings: L("설정…", "Settings…")
+        case .about: L("Crowsnest 정보", "About Crowsnest")
+        case .reportBug: L("버그 제보…", "Report a Bug…")
+        case .quit: L("Crowsnest 종료", "Quit Crowsnest")
+        }
+    }
+
+    var keyEquivalent: Character? {
+        switch self {
+        case .settings: ","
+        case .quit: "q"
+        case .about, .reportBug: nil
+        }
+    }
+
+    @MainActor
+    func perform() {
+        switch self {
+        case .settings: SettingsWindow.show()
+        case .about: AboutWindow.show()
+        case .reportBug: NSWorkspace.shared.open(BuildInfo.current.bugReportURL)
+        case .quit: NSApp.terminate(nil)
+        }
+    }
+}
+
+struct AppCommandButton: View {
+    let command: AppCommand
+
+    var body: some View {
+        let button = Button(command.title, action: command.perform)
+        if let key = command.keyEquivalent {
+            button.keyboardShortcut(KeyEquivalent(key))
+        } else {
+            button
+        }
     }
 }
