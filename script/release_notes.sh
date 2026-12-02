@@ -35,13 +35,27 @@ fi
 cat <<'EOF'
 ## Install
 
-**From Terminal** — installs or updates in place and opens the app. Files downloaded with `curl` skip the "unidentified developer" warning, so nothing else is needed:
+**From Terminal** — needs the GitHub CLI signed in (`brew install gh && gh auth login`). Downloads into a temporary folder, checks the build provenance attestation, and only then installs or updates in place and opens the app:
 
 ```bash
-curl -fL https://github.com/ldhbenecia/crowsnest/releases/latest/download/Crowsnest.zip -o /tmp/Crowsnest.zip && { pkill -x Crowsnest; ditto -x -k /tmp/Crowsnest.zip /Applications && open /Applications/Crowsnest.app; }
+if ! command -v gh >/dev/null; then
+  echo "Crowsnest: install and sign in to GitHub CLI first: brew install gh && gh auth login"
+else
+  crowsnest_dir="$(mktemp -d)" &&
+  curl -fL https://github.com/ldhbenecia/crowsnest/releases/latest/download/Crowsnest.zip -o "$crowsnest_dir/Crowsnest.zip" &&
+  gh attestation verify "$crowsnest_dir/Crowsnest.zip" --repo ldhbenecia/crowsnest --signer-workflow ldhbenecia/crowsnest/.github/workflows/release.yml &&
+  { pkill -x Crowsnest; ditto -x -k "$crowsnest_dir/Crowsnest.zip" /Applications && open /Applications/Crowsnest.app; }
+  rm -rf "$crowsnest_dir"
+fi
 ```
 
-**From the dmg** — drag **Crowsnest** into **Applications**. The app is not notarized, so on first launch either allow it in **System Settings → Privacy & Security → Open Anyway**, or run:
+**From the dmg** — verify it first, then drag **Crowsnest** into **Applications**:
+
+```bash
+gh attestation verify Crowsnest-<version>.dmg --repo ldhbenecia/crowsnest --signer-workflow ldhbenecia/crowsnest/.github/workflows/release.yml
+```
+
+The app is not notarized, so on first launch either allow it in **System Settings → Privacy & Security → Open Anyway**, or run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Crowsnest.app

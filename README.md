@@ -48,17 +48,25 @@
 
 ### From Terminal (quickest)
 
-Paste this into Terminal. It downloads the latest release, puts it in Applications and opens it. Run the same line again to update.
+Needs the [GitHub CLI](https://cli.github.com) signed in (`brew install gh && gh auth login`). Paste this into Terminal. It downloads the latest release into a fresh temporary folder, [checks that it was built by this repository's release workflow](#verifying-a-download), and only then puts it in Applications and opens it. Run it again to update.
 
 ```bash
-curl -fL https://github.com/ldhbenecia/crowsnest/releases/latest/download/Crowsnest.zip -o /tmp/Crowsnest.zip && { pkill -x Crowsnest; ditto -x -k /tmp/Crowsnest.zip /Applications && open /Applications/Crowsnest.app; }
+if ! command -v gh >/dev/null; then
+  echo "Crowsnest: install and sign in to GitHub CLI first: brew install gh && gh auth login"
+else
+  crowsnest_dir="$(mktemp -d)" &&
+  curl -fL https://github.com/ldhbenecia/crowsnest/releases/latest/download/Crowsnest.zip -o "$crowsnest_dir/Crowsnest.zip" &&
+  gh attestation verify "$crowsnest_dir/Crowsnest.zip" --repo ldhbenecia/crowsnest --signer-workflow ldhbenecia/crowsnest/.github/workflows/release.yml &&
+  { pkill -x Crowsnest; ditto -x -k "$crowsnest_dir/Crowsnest.zip" /Applications && open /Applications/Crowsnest.app; }
+  rm -rf "$crowsnest_dir"
+fi
 ```
 
-Files downloaded with `curl` don't get the quarantine flag that triggers the "unidentified developer" warning, so the app opens right away — only use it with a source you trust. If `/Applications` isn't writable, replace both `/Applications` with `~/Applications` (create it with `mkdir -p ~/Applications`).
+If verification fails nothing is installed. Files downloaded with `curl` don't get the quarantine flag that triggers the "unidentified developer" warning, which is why the check above matters. If `/Applications` isn't writable, replace both `/Applications` with `~/Applications` (create it with `mkdir -p ~/Applications`).
 
 ### From the dmg
 
-1. Download `Crowsnest-<version>.dmg` from [Releases](https://github.com/ldhbenecia/crowsnest/releases), open it and drag **Crowsnest** onto **Applications**.
+1. Download `Crowsnest-<version>.dmg` from [Releases](https://github.com/ldhbenecia/crowsnest/releases), [verify it](#verifying-a-download), open it and drag **Crowsnest** onto **Applications**.
 2. Run this once in Terminal:
 
    ```bash
@@ -78,6 +86,16 @@ Crowsnest is ad-hoc signed but not notarized, because there is no paid Apple Dev
 It means Apple has not scanned the app, not that anything was found. Click **Done** (not **Move to Trash**), run the command from step 2 and open the app again. Instead of the command you can also go to **System Settings → Privacy & Security** and click **Open Anyway** — on macOS 15 and later, right-click → Open no longer skips the warning.
 
 A newly downloaded version is blocked the same way, so repeat step 2 after each update — or switch to the Terminal install above.
+
+### Verifying a download
+
+The release workflow signs a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) for `Crowsnest.zip` and the dmg. It records which repository, workflow and commit produced the file, so a file swapped on the release page afterwards won't pass. To check a file yourself:
+
+```bash
+gh attestation verify ~/Downloads/Crowsnest-<version>.dmg --repo ldhbenecia/crowsnest --signer-workflow ldhbenecia/crowsnest/.github/workflows/release.yml
+```
+
+It should end with `✓ Verification succeeded!`. The `.sha256` files next to each download only catch a broken download — they sit in the same release, so they would be replaced along with the file. Releases up to 0.2.4 were published before attestations and can't be verified this way.
 
 ### From source
 
