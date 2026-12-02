@@ -89,6 +89,10 @@ struct AWSCommandLine: Sendable {
             Task {
                 guard (try? await Task.sleep(for: timeout)) != nil else { return false }
                 process.terminate()
+                // SIGTERM 을 무시하고 멈춰 있으면 아래 기다림이 안 풀려서 몇 초 뒤 강제로 끝냄 — 제때 끝나면 이 대기는 취소됨
+                if (try? await Task.sleep(for: .seconds(3))) != nil, process.isRunning {
+                    kill(process.processIdentifier, SIGKILL)
+                }
                 return true
             }
         }

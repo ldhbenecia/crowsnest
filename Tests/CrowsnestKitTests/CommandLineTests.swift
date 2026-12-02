@@ -15,6 +15,17 @@ struct CommandLineTests {
         #expect(Date.now.timeIntervalSince(started) < 5)
     }
 
+    @Test func 시간이_지나_끝내라고_해도_안_끝나면_강제로_끝낸다() async throws {
+        let cli = AWSCommandLine(executableURL: URL(fileURLWithPath: "/bin/sh"))
+        let started = Date.now
+
+        // 무시한 신호는 exec 뒤에도 무시돼서 sleep 이 SIGTERM 을 안 받음
+        await #expect(throws: AWSError.self) {
+            try await cli.run(["-c", "trap '' TERM; exec /bin/sleep 30"], timeout: .milliseconds(300))
+        }
+        #expect(Date.now.timeIntervalSince(started) < 10)
+    }
+
     @Test func 사람을_안_기다리는_명령은_시간이_지나면_끝낸다() async throws {
         let cli = AWSCommandLine(executableURL: URL(fileURLWithPath: "/bin/sleep"))
         let started = Date.now
