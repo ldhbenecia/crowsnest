@@ -430,18 +430,19 @@ final class PipelineStore {
         Task {
             var lastPolledAt = Date.distantPast
             while true {
-                updateUserIdle()
-                if suspendReasons.contains(.userIdle) {
-                    // 돌아왔는지는 마지막 입력 시각만 로컬로 봄 — 네트워크는 안 씀
-                    await wait(for: .seconds(Self.idleCheckSeconds))
-                    continue
-                }
-                if !suspendReasons.isEmpty {
+                // 화면 꺼짐 · 잠금은 풀릴 때 알림이 와서 깨워 주니 30초 자리 비움 확인보다 먼저 봄 — 밤새 30초마다 깨지 않게
+                if !suspendReasons.subtracting([.userIdle]).isEmpty {
                     // 잠금 해제 같은 알림을 놓쳐 영영 멈춰 있지 않게, 한 시간을 다 기다렸으면 다시 돌기 시작함
                     if await wait(for: .seconds(3600)) {
                         logger.info("한 시간째 멈춤 상태라 폴링을 다시 시작함")
                         suspendReasons.removeAll()
                     }
+                    continue
+                }
+                updateUserIdle()
+                if suspendReasons.contains(.userIdle) {
+                    // 돌아왔는지는 마지막 입력 시각만 로컬로 봄 — 네트워크는 안 씀
+                    await wait(for: .seconds(Self.idleCheckSeconds))
                     continue
                 }
                 let remaining = lastPolledAt.addingTimeInterval(TimeInterval(pollSeconds)).timeIntervalSinceNow
