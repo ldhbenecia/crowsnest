@@ -119,44 +119,33 @@ final class PipelineStore {
         } catch {
             logger.error("설정 저장 실패 · \(error.localizedDescription, privacy: .private)")
         }
-        if updated.language != previous.language {
+        let change = ConfigurationChange(from: previous, to: updated)
+        if change.languageChanged {
             Localization.apply(updated.language)
         }
-        if updated.checkForUpdates != previous.checkForUpdates {
+        if change.updateCheckChanged {
             // 끄면 떠 있던 안내도 치우고, 켜면 다음에 패널을 열 때 바로 확인
             availableUpdate = nil
             lastUpdateCheck = nil
         }
-        let pathChanged = updated.awsCLIPath != previous.awsCLIPath
-        let regionsChanged = updated.defaultRegion != previous.defaultRegion || updated.regionOverrides != previous.regionOverrides
-        // 숨기기는 목록에서 빼기만 하면 되고, 다시 보이게 할 때만 그 프로필의 파이프라인을 받아와야 함
-        let unhidden = !Set(previous.hiddenProfiles).subtracting(updated.hiddenProfiles).isEmpty
-        let newlyHidden = Set(updated.hiddenProfiles).subtracting(previous.hiddenProfiles)
-        if pathChanged {
+        if change.pathChanged {
             connect()
         }
-        if pathChanged || regionsChanged || unhidden {
+        if change.needsCatalogReload {
             if hasLoadedCatalogs { reloadCatalogs() }
-        } else if !newlyHidden.isEmpty {
+        } else if !change.newlyHidden.isEmpty {
             catalogs = catalogs.map { catalog in
                 var catalog = catalog
                 catalog.isHidden = updated.hiddenProfiles.contains(catalog.profile)
                 return catalog
             }
         }
-        for ref in selection where newlyHidden.contains(ref.profile) {
+        for ref in selection where change.newlyHidden.contains(ref.profile) {
             forget(ref)
         }
-        // 바로 조회하는 건 결과가 달라지는 설정만 — 숨기기 · 주기 변경은 결과가 같아서 AWS 를 다시 부르지 않고 주기만 다시 잡음
-        // 리전 변경은 목록을 다시 불러온 뒤 followRegionChanges 가 조회함 — 여기서 부르면 옛 리전을 한 번 더 조회함
-        if pathChanged || unhidden {
+        if change.needsRefresh {
             requestRefresh()
-        } else if !newlyHidden.isEmpty
-            || updated.pollIntervalSeconds != previous.pollIntervalSeconds
-            || updated.activePollIntervalSeconds != previous.activePollIntervalSeconds
-            || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds
-            || updated.idlePauseMinutes != previous.idlePauseMinutes
-            || updated.slowDownInLowPowerMode != previous.slowDownInLowPowerMode {
+        } else if change.needsReschedule {
             reschedule()
         }
     }
