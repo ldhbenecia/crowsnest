@@ -157,4 +157,19 @@ struct StageChangeTests {
         #expect(!snapshot(finishedStages).canReuseExecution(of: caughtMidway))
         #expect(snapshot(finishedStages).canReuseExecution(of: settled))
     }
+
+    @Test func 승인_대기_중엔_실행_요약을_다시_안_받고_승인되면_받는다() {
+        let approval = ActionSnapshot(name: "Approve", status: .inProgress, summary: nil, errorMessage: nil, externalURL: nil, decidedBy: nil, isAwaitingApproval: true)
+        func waiting(_ approveStatus: PipelineStatus) -> PipelineSnapshot {
+            PipelineSnapshot(
+                ref: PipelineRef(profile: "sample", region: "ap-northeast-1", name: "web-prod"),
+                execution: ExecutionSummary(id: "exec-1", status: .inProgress, startedAt: nil, updatedAt: nil, revision: nil),
+                stages: [StageSnapshot(name: "Approve", status: approveStatus, executionId: "exec-1", belongsToLatestExecution: true, actions: [approval])],
+                failureReason: nil
+            )
+        }
+
+        #expect(waiting(.inProgress).canReuseExecution(of: waiting(.inProgress)))
+        #expect(!waiting(.succeeded).canReuseExecution(of: waiting(.inProgress)))
+    }
 }

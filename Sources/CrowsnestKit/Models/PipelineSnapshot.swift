@@ -157,8 +157,11 @@ struct PipelineSnapshot: Sendable, Equatable {
 
     /// 직전 실행 요약을 다시 받지 않고 써도 되는지
     /// 마지막 스테이지가 끝난 직후엔 실행 상태가 잠깐 InProgress 로 남음 — 그걸 그대로 붙잡으면 다 끝났는데도 계속 진행 중으로 보여서, 안 끝난 실행은 매번 다시 받음
+    /// 승인 대기는 예외 — 몇 시간씩 걸려도 승인 · 반려하는 순간 스테이지 상태가 바뀌어서 그때 다시 받으면 됨
     func canReuseExecution(of previous: PipelineSnapshot) -> Bool {
-        guard let status = previous.execution?.status, status != .inProgress, status != .stopping else { return false }
+        guard let status = previous.execution?.status else { return false }
+        let isSettled = status != .inProgress && status != .stopping
+        guard isSettled || previous.condition.isAwaitingApproval else { return false }
         return hasSameStageProgress(as: previous)
     }
 
