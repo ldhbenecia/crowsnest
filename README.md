@@ -163,7 +163,7 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `defaultRegion` | `"ap-northeast-1"` | Region for profiles that have none in `aws configure` (e.g. SSO-only profiles). |
 | `regionOverrides` | `{}` | Region per profile, e.g. `{"billing-team": "us-west-2"}`. Pipelines you already picked follow the new region. |
 | `hiddenProfiles` | `[]` | Profiles to leave out. Their pipelines disappear from the panel and are not polled until shown again. |
-| `awsCLIPath` | — | Path to the `aws` executable. It must be named `aws` and writable only by you or root. When empty, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` are searched. |
+| `awsCLIPath` | — | Path to the `aws` executable. A path set here is used only if the file is named `aws` and writable only by you or root. When empty, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin` are searched for an executable `aws`, without those checks. |
 | `pollIntervalSeconds` | `30` | Refresh interval while the panel is open and nothing is running. |
 | `backgroundPollIntervalSeconds` | `180` | Refresh interval while the panel is closed and nothing is running. Opening the panel refreshes right away. |
 | `activePollIntervalSeconds` | `10` | Refresh interval while a deployment is running or waiting for approval, whether or not the panel is open. |
