@@ -28,7 +28,7 @@ func drawIcon(in context: CGContext, size: CGFloat) {
         CGColor(colorSpace: colorSpace, components: [red / 255, green / 255, blue / 255, alpha])!
     }
 
-    // 바탕 — 빛 번짐 · 그라데이션 없이 평평한 검정, 그림자는 macOS 아이콘 격자 기본만
+    // 빛 번짐 · 그라데이션 없이 평평한 검정, 그림자는 macOS 아이콘 격자 기본만
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: 12), blur: 28, color: color(0, 0, 0, 0.45))
     context.addPath(tilePath)
@@ -36,7 +36,7 @@ func drawIcon(in context: CGContext, size: CGFloat) {
     context.fillPath()
     context.restoreGState()
 
-    // 테두리 — 어두운 Dock 위에서도 모서리가 보이게
+    // 어두운 Dock 위에서도 모서리가 보이게
     context.saveGState()
     context.addPath(CGPath(roundedRect: tile.insetBy(dx: 1.5, dy: 1.5), cornerWidth: 184, cornerHeight: 184, transform: nil))
     context.setStrokeColor(color(255, 255, 255, 0.09))
@@ -44,7 +44,6 @@ func drawIcon(in context: CGContext, size: CGFloat) {
     context.strokePath()
     context.restoreGState()
 
-    // 글리프 — 단색 인디고
     let glyphRect = CGRect(x: 512 - 290, y: 512 - 290, width: 580, height: 580)
     context.addPath(CrowsnestGlyph.path(in: glyphRect))
     context.setFillColor(color(129, 140, 248))
@@ -77,8 +76,7 @@ for (name, pixels) in sizes {
     }
 }
 
-/// dmg 창 660 x 400 — 왼쪽 앱(170, 186) · 오른쪽 Applications(490, 186) 사이에 화살표 하나, 아래에 안내 한 줄
-/// 아이콘 위치는 script/dmg_settings.py 와 맞춰야 함
+/// 앱(170, 186) · Applications(490, 186) 아이콘 위치는 script/dmg_settings.py 와 맞춰야 함
 func drawDMGBackground(in context: CGContext, scale: CGFloat) {
     context.scaleBy(x: scale, y: scale)
     context.translateBy(x: 0, y: 400)
@@ -88,7 +86,6 @@ func drawDMGBackground(in context: CGContext, scale: CGFloat) {
     context.setFillColor(CGColor(srgbRed: 22 / 255, green: 22 / 255, blue: 27 / 255, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: 660, height: 400))
 
-    // 화살표 — 몸통과 꺾쇠
     let arrowColor = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.32)
     context.setStrokeColor(arrowColor)
     context.setLineWidth(3)
@@ -101,7 +98,7 @@ func drawDMGBackground(in context: CGContext, scale: CGFloat) {
     context.addLine(to: CGPoint(x: 376, y: 200))
     context.strokePath()
 
-    // 안내 — AppKit 글자는 뒤집지 않은 좌표에서 그려야 바로 섬
+    // AppKit 글자는 뒤집지 않은 좌표에서 그려야 바로 섬
     let caption = "Drag Crowsnest to Applications to install" as NSString
     let attributes: [NSAttributedString.Key: Any] = [
         .font: NSFont.systemFont(ofSize: 13, weight: .medium),

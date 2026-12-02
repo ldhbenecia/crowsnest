@@ -58,7 +58,6 @@ struct SignatureV4 {
         SHA256.hash(data: data).hexString
     }
 
-    /// 20150830T123600Z — 요청마다 DateFormatter 를 만들지 않게 한 번만 둠
     private static let amazonTimestampStyle = Date.ISO8601FormatStyle(dateSeparator: .omitted, timeSeparator: .omitted, timeZone: .gmt)
 
     private static func amazonTimestamp(_ date: Date) -> String {

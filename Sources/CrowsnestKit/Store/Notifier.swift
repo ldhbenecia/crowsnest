@@ -57,7 +57,6 @@ extension Notifier: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
-    /// 알림을 누르면 해당 파이프라인 콘솔로 감
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,

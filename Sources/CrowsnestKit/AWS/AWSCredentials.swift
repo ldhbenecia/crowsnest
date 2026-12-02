@@ -5,11 +5,9 @@ struct AWSCredentials: Decodable, Sendable, CustomStringConvertible {
     let accessKeyId: String
     let secretAccessKey: String
     let sessionToken: String?
-    /// IAM 사용자 키처럼 만료가 없으면 nil
-    let expiration: Date?
+    let expiration: Date?  // IAM 사용자 키처럼 만료가 없으면 nil
 
-    /// 실수로 로그 · 에러 문구에 찍혀도 키가 안 나가게
-    var description: String { "AWSCredentials(<redacted>)" }
+    var description: String { "AWSCredentials(<redacted>)" }  // 실수로 로그 · 에러 문구에 찍혀도 키가 안 나가게
 }
 
 /// aws configure export-credentials --format process 출력
@@ -37,13 +35,10 @@ actor CredentialCache {
         let refreshAfter: Date
     }
 
-    /// 만료 직전 요청이 서명 도중에 끊기지 않게 여유를 둠
-    private static let expirationMargin: TimeInterval = 5 * 60
-    /// 만료가 없는 키도 바뀌었을 수 있어서 가끔 다시 읽음
-    private static let staticKeyLifetime: TimeInterval = 60 * 60
+    private static let expirationMargin: TimeInterval = 5 * 60  // 만료 직전 요청이 서명 도중에 끊기지 않게 여유를 둠
+    private static let staticKeyLifetime: TimeInterval = 60 * 60  // 만료가 없는 키도 바뀌었을 수 있어서 가끔 다시 읽음
 
-    /// SSO 가 만료되면 로그인할 때까지 계속 실패하니 그동안 aws 를 다시 띄우지 않음
-    private static let failureLifetime: TimeInterval = 5 * 60
+    private static let failureLifetime: TimeInterval = 5 * 60  // SSO 가 만료되면 로그인할 때까지 계속 실패하니 그동안 aws 를 다시 띄우지 않음
 
     private let cli: AWSCommandLine
     private var entries: [String: Entry] = [:]

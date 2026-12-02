@@ -12,8 +12,7 @@ struct AWSError: LocalizedError, Sendable, Equatable {
 
     let profile: String?
     let kind: Kind
-    /// .other 일 때 그대로 보여줄 한 줄
-    let detail: String
+    let detail: String  // .other 일 때 그대로 보여줄 한 줄
 
     /// 서비스 에러는 "An error occurred (Code) when calling ..." 로 코드가 오고,
     /// SSO · 자격 증명 에러는 CLI 가 요청 전에 내는 거라 문장으로만 옴

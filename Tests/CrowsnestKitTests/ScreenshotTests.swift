@@ -107,8 +107,7 @@ struct ScreenshotTests {
             window.setContentSize(hostingView.fittingSize)
             hostingView.layoutSubtreeIfNeeded()
         }
-        // 화면 배율(2x)보다 촘촘하게 3x 로 — GitHub 가 크기를 맞추며 줄여도 글자가 안 뭉개지게
-        let scale: CGFloat = 3
+        let scale: CGFloat = 3  // 화면 배율(2x)보다 촘촘하게 — GitHub 가 크기를 맞추며 줄여도 글자가 안 뭉개지게
         let bounds = hostingView.bounds
         let bitmap = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil,

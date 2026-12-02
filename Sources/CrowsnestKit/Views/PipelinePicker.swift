@@ -80,8 +80,7 @@ private struct ProfileSection: View {
     let store: PipelineStore
     let catalog: ProfileCatalog
     let query: String
-    /// 검색어를 칠 때마다 다시 그려져서 선택 목록 배열을 매번 훑지 않게 받아옴
-    let selected: Set<PipelineRef>
+    let selected: Set<PipelineRef>  // 검색어를 칠 때마다 다시 그려져서 선택 목록 배열을 매번 훑지 않게 받아옴
 
     private var matches: [String] {
         query.isEmpty ? catalog.pipelines : catalog.pipelines.filter { $0.localizedCaseInsensitiveContains(query) }

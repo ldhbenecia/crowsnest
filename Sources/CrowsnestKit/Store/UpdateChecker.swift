@@ -1,6 +1,5 @@
 import Foundation
 
-/// GitHub 에 올라온 더 새 버전
 struct AppUpdate: Sendable, Equatable {
     let version: String
     let releaseURL: URL
@@ -24,7 +23,6 @@ enum UpdateChecker {
         }
     }
 
-    /// current 보다 새 릴리스가 있을 때만 돌려줌
     static func update(newerThan current: String) async throws -> AppUpdate? {
         var request = URLRequest(url: latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")

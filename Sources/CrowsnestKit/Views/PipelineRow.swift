@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 파이프라인 한 줄 — 평소엔 요약과 스테이지 막대만, 눌러야 스테이지 · 액션을 다 펼침
 struct PipelineRow: View {
     let ref: PipelineRef
     let snapshot: PipelineSnapshot?
@@ -106,7 +105,7 @@ private struct RevisionLine: View {
     }
 }
 
-/// 스테이지마다 칸 하나 — 지난 실행 결과는 안 돈 것처럼 비워둠
+/// 지난 실행 결과는 안 돈 것처럼 비워둠
 private struct StageTrack: View {
     let stages: [StageSnapshot]
 
@@ -169,7 +168,6 @@ private struct AttentionDetail: View {
     }
 }
 
-/// 액션 이름 · 로그 링크 · 에러 메시지
 private struct ActionLine: View {
     let action: ActionSnapshot
     let caption: String?
@@ -217,7 +215,6 @@ private struct LogLink: View {
     }
 }
 
-/// 펼쳤을 때 — 스테이지마다 액션까지
 private struct StageList: View {
     let stages: [StageSnapshot]
 

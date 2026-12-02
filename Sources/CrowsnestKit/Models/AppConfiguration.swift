@@ -2,20 +2,14 @@ import Foundation
 
 /// ~/.config/crowsnest/config.json — 설정 창이 바로 쓰고 바로 반영함. 파일로 관리하고 싶으면 직접 고쳐도 됨(그땐 재시작)
 struct AppConfiguration: Codable, Sendable, Equatable {
-    /// aws configure 에 region 이 없는 프로필(SSO 전용 등)에 쓸 리전
-    var defaultRegion = "ap-northeast-1"
+    var defaultRegion = "ap-northeast-1"  // aws configure 에 region 이 없는 프로필(SSO 전용 등)에 쓸 리전
     var regionOverrides: [String: String] = [:]
     var hiddenProfiles: [String] = []
-    /// 비워두면 brew · 기본 설치 경로에서 찾음
-    var awsCLIPath: String?
-    /// 패널을 열어 보고 있을 때의 갱신 주기
-    var pollIntervalSeconds = 30
-    /// 진행 중 · 승인 대기인 실행이 하나라도 있을 때의 갱신 주기
-    var activePollIntervalSeconds = 10
-    /// 패널이 닫혀 있고 돌고 있는 실행도 없을 때 — 아무도 안 보는 동안 AWS 호출을 줄이려고 길게. 패널을 열면 바로 갱신함
-    var backgroundPollIntervalSeconds = 180
-    /// 키보드 · 마우스 입력이 이만큼 없으면 배포 중이어도 멈춤 — 0 이면 끔
-    var idlePauseMinutes = 10
+    var awsCLIPath: String?  // 비워두면 brew · 기본 설치 경로에서 찾음
+    var pollIntervalSeconds = 30  // 패널을 열어 보고 있을 때의 갱신 주기
+    var activePollIntervalSeconds = 10  // 진행 중 · 승인 대기인 실행이 하나라도 있을 때의 갱신 주기
+    var backgroundPollIntervalSeconds = 180  // 패널이 닫혀 있고 도는 실행도 없을 때 — 아무도 안 보는 동안 AWS 호출을 줄이려고 길게
+    var idlePauseMinutes = 10  // 키보드 · 마우스 입력이 이만큼 없으면 배포 중이어도 멈춤 — 0 이면 끔
     var slowDownInLowPowerMode = true
 
     var notificationsEnabled = true
@@ -26,10 +20,8 @@ struct AppConfiguration: Codable, Sendable, Equatable {
     var notificationSound = true
 
     var language = AppLanguage.system
-    /// 패널에서 파이프라인을 프로필 소제목 아래로 묶음 — 롤을 여러 개 쓸 때 섞여 보이지 않게
-    var groupByProfile = false
-    /// 하루 한 번 GitHub 최신 릴리스를 봄
-    var checkForUpdates = true
+    var groupByProfile = false  // 패널에서 파이프라인을 프로필 소제목 아래로 묶음 — 롤을 여러 개 쓸 때 섞여 보이지 않게
+    var checkForUpdates = true  // 하루 한 번 GitHub 최신 릴리스를 봄
 
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: ".config/crowsnest/config.json")
@@ -64,7 +56,7 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         language = (try? container.decodeIfPresent(AppLanguage.self, forKey: .language)) ?? defaults.language
     }
 
-    /// 덮어쓰지 않았을 때 따를 리전 — aws configure 값, 없으면 기본 리전
+    /// 덮어쓰지 않았을 때 따를 리전
     func followedRegion(configured: String?) -> String {
         configured ?? defaultRegion
     }

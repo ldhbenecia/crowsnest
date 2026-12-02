@@ -3,10 +3,8 @@ import Foundation
 /// 이미 있는 프로필을 바탕으로 롤만 다른 프로필 — 롤을 여러 개 쓰는 사람이 ~/.aws/config 를 직접 고치지 않게
 struct RoleProfile: Sendable, Equatable {
     enum Role: Sendable, Equatable {
-        /// 기준 프로필과 같은 SSO 로그인으로 계정 · 롤만 바꿈
-        case singleSignOn(accountID: String, roleName: String)
-        /// 기준 프로필의 자격 증명으로 role_arn 을 assume 함
-        case assumeRole(roleARN: String)
+        case singleSignOn(accountID: String, roleName: String)  // 기준 프로필과 같은 SSO 로그인으로 계정 · 롤만 바꿈
+        case assumeRole(roleARN: String)  // 기준 프로필의 자격 증명으로 role_arn 을 assume 함
     }
 
     var name: String
@@ -16,8 +14,7 @@ struct RoleProfile: Sendable, Equatable {
     /// 기준 프로필에서 그대로 가져올 값
     struct BaseSettings: Sendable, Equatable {
         var ssoSession: String?
-        /// sso-session 블록 없이 프로필에 바로 적는 예전 SSO 설정
-        var ssoStartURL: String?
+        var ssoStartURL: String?  // sso-session 블록 없이 프로필에 바로 적는 예전 SSO 설정
         var ssoRegion: String?
         var region: String?
 

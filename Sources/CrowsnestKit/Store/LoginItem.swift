@@ -1,12 +1,11 @@
 import Observation
 import ServiceManagement
 
-/// 로그인할 때 자동 실행 — 시스템 설정 → 일반 → 로그인 항목에 올라감. 값은 시스템이 들고 있어서 config.json 에 안 씀
+/// 로그인 항목 값은 시스템이 들고 있어서 config.json 에 안 씀
 @MainActor
 @Observable
 final class LoginItem {
     private(set) var isEnabled = false
-    /// 사용자가 시스템 설정에서 허용해야 켜지는 상태
     private(set) var needsApproval = false
     private(set) var errorMessage: String?
 

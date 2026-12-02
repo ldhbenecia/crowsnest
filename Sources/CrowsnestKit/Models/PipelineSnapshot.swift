@@ -37,33 +37,26 @@ struct ActionSnapshot: Identifiable, Sendable, Equatable {
     let summary: String?
     let errorMessage: String?
     let externalURL: URL?
-    /// 수동 승인을 누른 사람 — 승인 액션에만 붙음
-    let decidedBy: String?
-    /// 승인 대기 중인 수동 승인 액션에만 토큰이 붙음
-    let isAwaitingApproval: Bool
+    let decidedBy: String?  // 수동 승인을 누른 사람 — 승인 액션에만 붙음
+    let isAwaitingApproval: Bool  // 승인 대기 중인 수동 승인 액션에만 토큰이 붙음
 
     var id: String { name }
 
-    /// 사람이 반려한 건 실패가 아니라 일부러 멈춘 것 — 빌드 실패처럼 에러가 붙은 건 반려가 아님
-    var isRejected: Bool { status == .failed && decidedBy != nil && errorMessage == nil }
+    var isRejected: Bool { status == .failed && decidedBy != nil && errorMessage == nil }  // 반려는 일부러 멈춘 것 — 에러가 붙은 빌드 실패는 반려가 아님
 }
 
 struct StageSnapshot: Identifiable, Sendable, Equatable {
     let name: String
     let status: PipelineStatus?
-    /// 이 스테이지가 마지막으로 돈 실행
-    let executionId: String?
+    let executionId: String?  // 이 스테이지가 마지막으로 돈 실행
     let belongsToLatestExecution: Bool
     let actions: [ActionSnapshot]
 
     var id: String { name }
 
-    /// false 면 끝난 지난 실행 결과가 남아 있는 것 — 콘솔은 구분 없이 보여줘서 헷갈림
-    /// PARALLEL 모드나 SUPERSEDED 대기 중엔 예전 실행이 아직 돌고 있을 수 있어서 진행 중이면 현재로 봄
-    var isCurrent: Bool { belongsToLatestExecution || status == .inProgress }
+    var isCurrent: Bool { belongsToLatestExecution || status == .inProgress }  // PARALLEL · SUPERSEDED 대기 중엔 예전 실행이 아직 돌 수 있음
 
-    /// 최신 실행이 아닌 앞 실행이 남긴 상태 — 진행 중이어도 색은 살리되 "이전 실행" 이라고 붙임
-    var isFromEarlierExecution: Bool { !belongsToLatestExecution && status != nil }
+    var isFromEarlierExecution: Bool { !belongsToLatestExecution && status != nil }  // 진행 중이어도 색은 살리되 "이전 실행" 이라고 붙임
 
     /// 승인 말고 돌고 있는 액션이 없을 때만 — 승인이랑 빌드가 같이 돌면 진행 중으로 봄
     var isAwaitingApproval: Bool {
@@ -73,8 +66,7 @@ struct StageSnapshot: Identifiable, Sendable, Equatable {
 }
 
 struct StageProgress: Sendable, Equatable {
-    /// 1부터
-    let position: Int
+    let position: Int  // 1부터
     let count: Int
     let stage: StageSnapshot
 }
@@ -83,8 +75,7 @@ struct StageProgress: Sendable, Equatable {
 enum PipelineCondition: Sendable, Equatable {
     case unavailable(reason: String)
     case neverRun
-    /// 스테이지 사이를 넘어가는 순간엔 돌고 있는 스테이지가 없음
-    case running(StageProgress?)
+    case running(StageProgress?)  // 스테이지 사이를 넘어가는 순간엔 돌고 있는 스테이지가 없음
     case awaitingApproval(StageProgress)
     case rejected(by: String?, comment: String?)
     case finished(PipelineStatus)
@@ -141,13 +132,10 @@ struct PipelineSnapshot: Sendable, Equatable {
     let ref: PipelineRef
     let execution: ExecutionSummary?
     let stages: [StageSnapshot]
-    /// 조회 자체가 실패했을 때 (인증 만료 등)
-    let failureReason: String?
-    /// AWS 가 알려준 실패 종류 — 네트워크 오류처럼 AWS 밖에서 난 실패면 nil
-    var failureKind: AWSError.Kind?
+    let failureReason: String?  // 조회 자체가 실패했을 때 (인증 만료 등)
+    var failureKind: AWSError.Kind?  // AWS 가 알려준 실패 종류 — 네트워크 오류처럼 AWS 밖에서 난 실패면 nil
 
-    /// 다시 로그인하면 풀리는 실패 — 패널에 로그인 버튼을 띄움
-    var needsSignIn: Bool { failureKind == .expiredSession }
+    var needsSignIn: Bool { failureKind == .expiredSession }  // 다시 로그인하면 풀리는 실패 — 패널에 로그인 버튼을 띄움
 
     static func failed(_ ref: PipelineRef, error: any Error) -> PipelineSnapshot {
         PipelineSnapshot(ref: ref, execution: nil, stages: [], failureReason: error.localizedDescription, failureKind: (error as? AWSError)?.kind)
@@ -160,9 +148,8 @@ struct PipelineSnapshot: Sendable, Equatable {
         }
     }
 
-    /// 직전 실행 요약을 다시 받지 않고 써도 되는지
-    /// 마지막 스테이지가 끝난 직후엔 실행 상태가 잠깐 InProgress 로 남음 — 그걸 그대로 붙잡으면 다 끝났는데도 계속 진행 중으로 보여서, 안 끝난 실행은 매번 다시 받음
-    /// 승인 대기는 예외 — 몇 시간씩 걸려도 승인 · 반려하는 순간 스테이지 상태가 바뀌어서 그때 다시 받으면 됨
+    /// 마지막 스테이지가 끝난 직후엔 실행 상태가 잠깐 InProgress 로 남아서 안 끝난 실행은 매번 다시 받음
+    /// 승인 대기는 예외 — 승인 · 반려하는 순간 스테이지 상태가 바뀌어서 그때 다시 받으면 됨
     func canReuseExecution(of previous: PipelineSnapshot) -> Bool {
         guard let status = previous.execution?.status else { return false }
         let isSettled = status != .inProgress && status != .stopping

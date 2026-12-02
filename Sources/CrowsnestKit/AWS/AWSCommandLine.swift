@@ -4,8 +4,7 @@ import Foundation
 struct AWSCommandLine: Sendable {
     let executableURL: URL
 
-    /// 메뉴바 앱은 로그인 셸의 PATH 를 못 물려받아서 brew 경로를 직접 봄
-    private static let extraSearchPaths = ["/opt/homebrew/bin", "/usr/local/bin"]
+    private static let extraSearchPaths = ["/opt/homebrew/bin", "/usr/local/bin"]  // 메뉴바 앱은 로그인 셸의 PATH 를 못 물려받아서 brew 경로를 직접 봄
 
     private static let environment: [String: String] = {
         var environment = ProcessInfo.processInfo.environment
@@ -86,7 +85,6 @@ struct AWSCommandLine: Sendable {
         return output.flatMap { String(decoding: $0, as: UTF8.self).nonEmptyLines.first }
     }
 
-    /// aws configure 에 등록된 프로필 이름
     func profileNames() async throws -> [String] {
         String(decoding: try await run(["configure", "list-profiles"]), as: UTF8.self).nonEmptyLines
     }

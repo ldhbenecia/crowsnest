@@ -21,8 +21,7 @@ enum SettingsWindow {
         return tabs
     }()
 
-    // 창 제목은 탭 컨트롤러가 선택된 탭 이름으로 붙임
-    private static let window = AppWindow(title: nil, hidesTitleBar: false, contentViewController: tabs)
+    private static let window = AppWindow(title: nil, hidesTitleBar: false, contentViewController: tabs)  // 창 제목은 탭 컨트롤러가 선택된 탭 이름으로 붙임
 
     static let width: CGFloat = 500
 
@@ -80,7 +79,6 @@ private extension Array {
     }
 }
 
-/// 설정 값 하나를 store 에 바로 쓰는 바인딩
 @MainActor
 private func setting<Value>(_ store: PipelineStore, _ keyPath: WritableKeyPath<AppConfiguration, Value>) -> Binding<Value> {
     Binding(
@@ -281,7 +279,6 @@ struct AWSSettings: View {
     }
 }
 
-/// aws configure 에 등록된 프로필마다 보이기 · 리전 덮어쓰기
 private struct ProfileSettings: View {
     let store: PipelineStore
     @State private var isAddingProfile = false
@@ -328,8 +325,7 @@ private struct ProfileSettings: View {
                         get: { override },
                         set: { region in store.updateConfiguration { $0.regionOverrides[catalog.profile] = region } }
                     )) {
-                        // aws configure 에 없으면 기본 리전을 씀 — 칸이 좁아서 그 값만 괄호로
-                        let followed = store.configuration.followedRegion(configured: catalog.configuredRegion)
+                        let followed = store.configuration.followedRegion(configured: catalog.configuredRegion)  // 칸이 좁아서 리전 값만 괄호로
                         Text(L("aws configure 따름 (\(followed))", "From aws configure (\(followed))")).tag(String?.none)
                         Divider()
                         RegionOptions(current: override, asOptional: true)
@@ -546,7 +542,7 @@ private struct AWSCLIPathRow: View {
     }
 }
 
-/// 리전 목록 — 설정 파일에 목록에 없는 리전을 적어뒀어도 선택지에 보이게
+/// 설정 파일에 목록에 없는 리전을 적어뒀어도 선택지에 보이게
 private struct RegionOptions: View {
     let current: String?
     var asOptional = false

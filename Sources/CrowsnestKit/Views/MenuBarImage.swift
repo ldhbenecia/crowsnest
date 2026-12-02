@@ -1,6 +1,6 @@
 import AppKit
 
-/// 메뉴바 아이템 이미지 — 전부 템플릿이라 메뉴바 색(다크 · 라이트 · 배경 틴트)을 시스템이 맞춰줌
+/// 전부 템플릿이라 메뉴바 색(다크 · 라이트 · 배경 틴트)을 시스템이 맞춰줌
 @MainActor
 enum MenuBarImage {
     private static let height: CGFloat = 18
@@ -10,8 +10,7 @@ enum MenuBarImage {
     private static let approvalSymbol = NSImage(systemSymbolName: "hand.raised.fill", accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 12, weight: .semibold))
 
-    /// 폴링마다 라벨이 다시 그려져도 모양이 같으면 이미지를 새로 안 만듦 — 읽어주는 설명이 언어를 따라서 언어도 키에 넣음
-    private static var lastActive: (pipeline: MenuBarStatus.ActivePipeline, isKorean: Bool, image: NSImage)?
+    private static var lastActive: (pipeline: MenuBarStatus.ActivePipeline, isKorean: Bool, image: NSImage)?  // VoiceOver 설명 때문에 언어도 키
 
     static func make(for status: MenuBarStatus) -> NSImage {
         switch status {
@@ -32,7 +31,6 @@ enum MenuBarImage {
         }
     }
 
-    /// 윗줄 이름, 아랫줄 스테이지 막대 — 끝난 칸은 진하게, 도는 칸은 중간, 남은 칸은 옅게
     private static func stacked(_ pipeline: MenuBarStatus.ActivePipeline) -> NSImage {
         let title = pipeline.othersCount > 0 ? "\(pipeline.name) +\(pipeline.othersCount)" : pipeline.name
         let attributes: [NSAttributedString.Key: Any] = [.font: nameFont, .foregroundColor: NSColor.black]

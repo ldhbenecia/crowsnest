@@ -2,12 +2,9 @@ import Foundation
 
 /// 다음 조회까지 기다릴 시간 — 주기는 여기 한 곳에서만 정함
 struct PollSchedule {
-    /// 인증 만료 · 오프라인이면 전부 같은 이유로 실패하니 천천히 — 새로고침 버튼으로 바로 다시 볼 수 있음
-    static let allFailingSeconds = 300
-    /// 설정 파일에 너무 작은 값을 적어도 AWS 를 몰아서 부르지 않게
-    static let minimumSeconds = 5
-    /// 아주 큰 값을 적어도 곱하다 넘쳐서 앱이 죽지 않게
-    static let maximumSeconds = 24 * 60 * 60
+    static let allFailingSeconds = 300  // 인증 만료 · 오프라인이면 전부 같은 이유로 실패하니 천천히 — 새로고침 버튼으로 바로 다시 볼 수 있음
+    static let minimumSeconds = 5  // 설정 파일에 너무 작은 값을 적어도 AWS 를 몰아서 부르지 않게
+    static let maximumSeconds = 24 * 60 * 60  // 아주 큰 값을 적어도 곱하다 넘쳐서 앱이 죽지 않게
 
     let conditions: [PipelineCondition]
     let isPanelOpen: Bool

@@ -10,11 +10,8 @@ final class StatusItemController: NSObject {
     private let store = PipelineStore.shared
     private var statusItem: NSStatusItem?
     private var panel: PanelWindow?
-    /// 패널 밖을 누르면 닫으려고 — 다른 앱 창 · 바탕화면 클릭은 이 앱으로 안 오니 전역으로 봄
-    private var outsideClickMonitor: Any?
-    /// 패널이 열린 채 아이콘을 누르면 누르는 순간 패널이 포커스를 잃어 먼저 닫히고, 떼는 순간 아이콘 동작이 와서 다시 열림
-    /// 방금 닫힌 거면 그 클릭은 닫기로 보고 다시 열지 않음
-    private var lastClosedAt = Date.distantPast
+    private var outsideClickMonitor: Any?  // 다른 앱 창 · 바탕화면 클릭은 이 앱으로 안 오니 전역으로 봄
+    private var lastClosedAt = Date.distantPast  // 아이콘을 누르는 순간 포커스를 잃어 닫힌 패널이 떼는 순간 다시 열리지 않게
 
     func install() {
         guard statusItem == nil else { return }
@@ -26,7 +23,7 @@ final class StatusItemController: NSObject {
         observeMenuBarImage()
     }
 
-    /// 상태가 바뀔 때마다 아이콘 이미지를 다시 그림 — 언어도 읽어서 VoiceOver 설명이 따라감
+    /// 언어도 읽어서 언어를 바꾸면 VoiceOver 설명이 따라감
     private func observeMenuBarImage() {
         let image = withObservationTracking {
             _ = store.configuration.language
@@ -155,7 +152,6 @@ private final class PanelWindow: NSPanel {
         NotificationCenter.default.addObserver(self, selector: #selector(keepAnchored), name: NSWindow.didResizeNotification, object: self)
     }
 
-    /// 메뉴바 아이콘 왼쪽 아래에 맞추되 화면 오른쪽 밖으로 나가지 않게
     func show(below anchor: NSRect) {
         self.anchor = anchor
         layoutIfNeeded()
@@ -175,7 +171,7 @@ private final class PanelWindow: NSPanel {
     }
 }
 
-/// target-action 대신 클로저로 동작을 넘기는 메뉴 항목 — 메뉴는 메인 스레드에서만 눌림
+/// 메뉴는 메인 스레드에서만 눌림
 @MainActor
 private final class ClosureMenuItem: NSMenuItem {
     private let handler: () -> Void

@@ -1,8 +1,7 @@
 import SwiftUI
 
 extension Color {
-    /// 앱 아이콘과 맞춘 강조색 — 진행 중 표시에 씀
-    static let crowsnestAccent = Color.indigo
+    static let crowsnestAccent = Color.indigo  // 앱 아이콘과 맞춘 강조색
 }
 
 extension PipelineStatus {
@@ -27,12 +26,9 @@ extension PipelineStatus {
     }
 }
 
-/// 파이프라인 · 스테이지 · 액션을 어떻게 그릴지 — 막대 · 아이콘 · 글자색이 다 여기서 정해짐
 enum Appearance: Equatable {
-    /// 조회 자체가 실패함
-    case unavailable
-    /// 실행된 적 없거나 끝난 지난 실행 결과
-    case notRun
+    case unavailable  // 조회 자체가 실패함
+    case notRun  // 실행된 적 없거나 끝난 지난 실행 결과
     case running
     case awaitingApproval
     case rejected
@@ -92,7 +88,7 @@ extension ActionSnapshot {
     }
 }
 
-/// 파이프라인 · 스테이지 앞에 붙는 상태 아이콘 — nil 이면 아직 불러오는 중
+/// appearance 가 nil 이면 아직 불러오는 중
 struct StatusIcon: View {
     let appearance: Appearance?
     var size: CGFloat = 14
@@ -138,16 +134,14 @@ private struct ProfileTagVisibilityKey: EnvironmentKey {
     static let defaultValue = true
 }
 
-/// 진행 중 — 기본 ProgressView 는 회색이라 강조색으로 직접 그림
+/// 기본 ProgressView 는 회색이라 강조색으로 직접 그림
 /// 반복 애니메이션은 행이 다시 그려질 때마다(갱신 · 호버 · 시각 표시) 끊겨서 각도를 지금 시각으로 매 프레임 계산함
-/// 패널이 닫혀 있으면 멈춰서 CPU · 배터리를 안 씀
 private struct SpinnerRing: View {
     let tint: Color
     @Environment(\.isPanelVisible) private var isPanelVisible
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isPanelVisible)) { context in
-            // 1초에 한 바퀴
             let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
             Circle()
                 .trim(from: 0.15, to: 1)
@@ -203,7 +197,6 @@ struct NoticeView: View {
 }
 
 extension View {
-    /// 패널 맨 위 안내 줄 공통 모양
     func noticeChrome() -> some View {
         font(.caption)
             .foregroundStyle(.secondary)
@@ -275,7 +268,6 @@ struct UpdateNotice: View {
     }
 }
 
-/// 헤더 · 툴바용 아이콘 버튼 — 눌리는 영역을 넉넉하게 하고 호버 때만 배경을 깔음
 struct ToolbarIconButton: View {
     let systemName: String
     let help: String
@@ -316,7 +308,6 @@ struct LanguageScope<Content: View>: View {
 }
 
 extension View {
-    /// 리스트 행 호버 배경
     func rowHoverBackground(_ isHovered: Bool) -> some View {
         background(.quaternary.opacity(isHovered ? 0.6 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }

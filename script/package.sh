@@ -8,8 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 VERSION="$(tr -d '[:space:]' <"$ROOT_DIR/VERSION")"
 DMG="$ROOT_DIR/dist/$APP_NAME-$VERSION.dmg"
-# 버전 없는 이름 — releases/latest/download/Crowsnest.zip 주소가 늘 최신을 가리키게
-ZIP="$ROOT_DIR/dist/$APP_NAME.zip"
+ZIP="$ROOT_DIR/dist/$APP_NAME.zip"  # 버전 없는 이름 — releases/latest/download/Crowsnest.zip 주소가 늘 최신을 가리키게
 
 cd "$ROOT_DIR"
 if ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then

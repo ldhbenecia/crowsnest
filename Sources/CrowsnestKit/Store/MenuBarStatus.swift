@@ -3,27 +3,22 @@ import Foundation
 /// 메뉴바에 뜨는 것 — 쉴 땐 글리프, 돌고 있으면 작은 이름과 스테이지 막대를 두 줄로
 enum MenuBarStatus: Equatable {
     case idle
-    /// 실패 · 조회 실패 — 글리프에 점만 찍고 자세한 건 패널에서
-    case needsAttention
+    case needsAttention  // 실패 · 조회 실패 — 글리프에 점만 찍고 자세한 건 패널에서
     case active(ActivePipeline)
 
     struct ActivePipeline: Equatable {
         let name: String
-        /// 스테이지 사이를 넘어가는 순간엔 nil
-        let progress: StagePosition?
+        let progress: StagePosition?  // 스테이지 사이를 넘어가는 순간엔 nil
         let isAwaitingApproval: Bool
-        /// 같이 돌고 있는 나머지 파이프라인 수
-        let othersCount: Int
+        let othersCount: Int  // 같이 돌고 있는 나머지 파이프라인 수
     }
 
     struct StagePosition: Equatable {
-        /// 1부터
-        let position: Int
+        let position: Int  // 1부터
         let count: Int
     }
 
-    /// 노치 맥은 메뉴바 아이템이 자리가 모자라면 통째로 숨겨져서 길이를 묶어 둠
-    static let pipelineNameLimit = 24
+    static let pipelineNameLimit = 24  // 노치 맥은 메뉴바 아이템이 자리가 모자라면 통째로 숨겨져서 길이를 묶어 둠
 
     /// 사람 손이 필요한 승인 대기 → 진행 중 → 실패 · 조회 실패 순으로 하나만 고름
     static func make(for snapshots: [PipelineSnapshot]) -> MenuBarStatus {

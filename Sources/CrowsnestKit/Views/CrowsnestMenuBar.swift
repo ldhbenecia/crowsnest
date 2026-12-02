@@ -9,8 +9,7 @@ public struct CrowsnestMenuBar: Scene {
         // 앱이 다 뜬 다음에 메뉴바 아이템을 만듦
         DispatchQueue.main.async {
             StatusItemController.shared.install()
-            // 개발 확인용 — open Crowsnest.app --args --open-settings 면 설정 창부터, --test-notification 이면 알림 하나를 띄움
-            let arguments = ProcessInfo.processInfo.arguments
+            let arguments = ProcessInfo.processInfo.arguments  // 개발 확인용 실행 인자
             if arguments.contains("--open-settings") {
                 SettingsWindow.show()
             }
@@ -21,10 +20,8 @@ public struct CrowsnestMenuBar: Scene {
     }
 
     public var body: some Scene {
-        // 언어를 읽어둬야 바꿨을 때 이 body 가 다시 돌아서 앱 메뉴가 새 언어로 바뀜
-        let _ = store.configuration.language
+        let _ = store.configuration.language  // 읽어둬야 언어를 바꿨을 때 이 body 가 다시 돌아서 앱 메뉴가 새 언어로 바뀜
         Settings { EmptyView() }
-            // 정보 · 설정 창이 떠 있는 동안만 보이는 앱 메뉴
             .commands {
                 CommandGroup(replacing: .appInfo) {
                     Button(L("Crowsnest 정보", "About Crowsnest")) { AboutWindow.show() }

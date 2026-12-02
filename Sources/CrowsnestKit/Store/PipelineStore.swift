@@ -15,21 +15,16 @@ final class PipelineStore {
     private(set) var catalogError: String?
     private(set) var isLoadingCatalogs = false
     private(set) var isRefreshing = false
-    /// aws sso login 이 브라우저 인증을 기다리는 중인 프로필
-    private(set) var signingInProfile: String?
-    /// 프로필별 마지막 로그인 실패 — aws 가 낸 마지막 줄
-    private(set) var signInErrors: [String: String] = [:]
-    /// 패널에서 닫은 버전이면 nil
-    private(set) var availableUpdate: AppUpdate?
+    private(set) var signingInProfile: String?  // aws sso login 이 브라우저 인증을 기다리는 중인 프로필
+    private(set) var signInErrors: [String: String] = [:]  // 프로필별 마지막 로그인 실패 — aws 가 낸 마지막 줄
+    private(set) var availableUpdate: AppUpdate?  // 패널에서 닫은 버전이면 nil
     private(set) var lastRefreshedAt: Date?
     private(set) var hasLoadedCatalogs = false
     private(set) var configuration: AppConfiguration
-    /// 찾은 aws 실행 파일 — 설정 창에 보여줌, nil 이면 못 찾은 것
-    private(set) var awsCLIPath: String?
-    /// config.json 을 못 읽은 원인
+    private(set) var awsCLIPath: String?  // 설정 창에 보여줌, nil 이면 못 찾은 것
     private let configurationLoadError: String?
 
-    /// 설정 파일 · aws CLI 문제처럼 패널 맨 위에 띄울 것 — 언어를 바꾸면 바로 다시 그려지게 그때그때 만듦
+    /// 언어를 바꾸면 바로 다시 그려지게 그때그때 만듦
     var notices: [String] {
         var notices: [String] = []
         if let configurationLoadError {
@@ -47,22 +42,14 @@ final class PipelineStore {
         return notices
     }
 
-    /// 프로필 추가처럼 파이프라인 조회와 상관없는 aws configure 작업용
-    @ObservationIgnored private var cli: AWSCommandLine?
+    @ObservationIgnored private var cli: AWSCommandLine?  // 프로필 추가처럼 파이프라인 조회와 상관없는 aws configure 작업용
     @ObservationIgnored private var service: CodePipelineService?
-    /// 미리보기 스토어는 알림 권한을 묻지 않게 nil
-    @ObservationIgnored private let notifier: Notifier?
+    @ObservationIgnored private let notifier: Notifier?  // 미리보기 스토어는 알림 권한을 묻지 않게 nil
     @ObservationIgnored private var previousConditions: [PipelineRef: PipelineCondition] = [:]
-    /// 마지막으로 본 실행 — 멈춘 사이 통째로 지나간 실행도 알리려고
-    @ObservationIgnored private var previousExecutionIds: [PipelineRef: String] = [:]
-    /// 이걸 취소하면 폴링 루프가 기다리지 않고 바로 다음 갱신으로 넘어감
-    @ObservationIgnored private var pendingSleep: Task<Bool, Never>?
-    /// 갱신 도중에 들어온 요청 — 끝나자마자 한 번 더 돌게
-    @ObservationIgnored private var isRefreshRequested = false
-    /// 화면 꺼짐 · 잠금 · 시스템 잠자기 — 하나라도 남아 있으면 아무도 안 보니 폴링을 멈춤
-    /// 이유마다 따로 둠 — 잠긴 채 화면만 켜졌을 때 다시 돌지 않게
-    @ObservationIgnored private var suspendReasons: Set<SuspendReason> = []
-    /// 패널이 닫혀 있으면 쉴 때 주기를 길게 잡음
+    @ObservationIgnored private var previousExecutionIds: [PipelineRef: String] = [:]  // 멈춘 사이 통째로 지나간 실행도 알리려고
+    @ObservationIgnored private var pendingSleep: Task<Bool, Never>?  // 취소하면 폴링 루프가 기다리지 않고 바로 다음 갱신으로 넘어감
+    @ObservationIgnored private var isRefreshRequested = false  // 갱신 도중에 들어온 요청 — 끝나자마자 한 번 더 돌게
+    @ObservationIgnored private var suspendReasons: Set<SuspendReason> = []  // 하나라도 남으면 폴링을 멈춤 — 이유마다 따로 둬야 잠긴 채 화면만 켰을 때 다시 안 돎
     @ObservationIgnored private var isPanelOpen = false
     @ObservationIgnored private var isCatalogReloadPending = false
     @ObservationIgnored private var signInTask: Task<Void, Never>?
@@ -86,7 +73,7 @@ final class PipelineStore {
     }
 
     #if DEBUG
-    /// 미리보기 · 스크린샷용 고정 데이터 — aws 를 안 부르고 폴링 · 알림도 안 함. 배포 빌드엔 안 들어감
+    /// 미리보기 · 스크린샷용 고정 데이터 — aws 를 안 부르고 폴링 · 알림도 안 함
     init(
         previewSnapshots: [PipelineSnapshot],
         catalogs: [ProfileCatalog] = [],
@@ -108,14 +95,13 @@ final class PipelineStore {
     }
     #endif
 
-    /// aws CLI 를 찾아 서비스를 새로 만듦 — aws 경로가 바뀔 때만. 자격 증명 캐시가 같이 새로 시작해서 리전 · 숨김 변경엔 안 부름
+    /// aws 경로가 바뀔 때만 부름 — 자격 증명 캐시가 같이 새로 시작해서 리전 · 숨김 변경엔 안 부름
     private func connect() {
         cli = AWSCommandLine.locate(preferredPath: configuration.awsCLIPath)
         service = cli.map(CodePipelineService.init(cli:))
         awsCLIPath = cli?.executableURL.path(percentEncoded: false)
     }
 
-    /// 설정 창에서 바꾼 값 — 파일에 쓰고 재시작 없이 바로 반영
     func updateConfiguration(_ change: (inout AppConfiguration) -> Void) {
         var updated = configuration
         change(&updated)
@@ -155,9 +141,8 @@ final class PipelineStore {
         for ref in selection where newlyHidden.contains(ref.profile) {
             forget(ref)
         }
-        // 알림 · 소리 같은 건 다음 조회를 기다려도 됨 — 바로 조회하는 건 결과가 달라지는 설정만
-        // 숨기기는 화면에서 빼기만 해서 다시 조회할 게 없고, 남은 파이프라인 상태에 맞춰 주기만 다시 잡음
-        // 리전 변경은 목록을 다시 불러온 뒤 고른 파이프라인이 새 리전으로 옮겨갈 때 followRegionChanges 가 조회함 — 여기서 부르면 옛 리전을 한 번 더 조회함
+        // 바로 조회하는 건 결과가 달라지는 설정만 — 숨기기 · 주기 변경은 결과가 같아서 AWS 를 다시 부르지 않고 주기만 다시 잡음
+        // 리전 변경은 목록을 다시 불러온 뒤 followRegionChanges 가 조회함 — 여기서 부르면 옛 리전을 한 번 더 조회함
         if pathChanged || unhidden {
             requestRefresh()
         } else if !newlyHidden.isEmpty
@@ -166,7 +151,6 @@ final class PipelineStore {
             || updated.backgroundPollIntervalSeconds != previous.backgroundPollIntervalSeconds
             || updated.idlePauseMinutes != previous.idlePauseMinutes
             || updated.slowDownInLowPowerMode != previous.slowDownInLowPowerMode {
-            // 주기만 바뀌면 결과는 같아서 AWS 를 다시 부르지 않고 기다릴 시간만 새로 잡음
             reschedule()
         }
     }
@@ -194,7 +178,6 @@ final class PipelineStore {
         )
     }
 
-    /// 선택 변경 · 패널 열기 — 폴링 대기를 깨워서 바로 갱신
     func requestRefresh() {
         isRefreshRequested = true
         pendingSleep?.cancel()
@@ -207,7 +190,6 @@ final class PipelineStore {
         }
     }
 
-    /// 패널을 열 때 — 방금 갱신했으면 안 깨움
     func panelDidOpen() {
         isPanelOpen = true
         let isFresh = lastRefreshedAt.map { Date.now.timeIntervalSince($0) < 5 } ?? false
@@ -247,7 +229,6 @@ final class PipelineStore {
         availableUpdate = nil
     }
 
-    /// 패널에서 프로필 소제목 아래로 묶을 때 — 프로필은 처음 나온 순서, 안에서는 고른 순서 그대로
     nonisolated static func grouped(_ selection: [PipelineRef]) -> [(profile: String, refs: [PipelineRef])] {
         var groups: [(profile: String, refs: [PipelineRef])] = []
         for ref in selection {
@@ -266,14 +247,12 @@ final class PipelineStore {
         reloadCatalogs()
     }
 
-    /// 인증이 만료된 프로필 — 패널 순서대로 한 번씩
     var profilesNeedingSignIn: [String] {
         var seen = Set<String>()
         return orderedSnapshots.filter(\.needsSignIn).map(\.ref.profile).filter { seen.insert($0).inserted }
     }
 
     /// 터미널을 열지 않고 aws sso login 을 띄움 — 브라우저 인증이 끝나면 바로 다시 조회
-    /// 같은 SSO 세션을 쓰는 다른 프로필도 이 로그인 한 번으로 같이 풀림
     func signIn(_ profile: String) {
         guard signingInProfile == nil, let cli else { return }
         signingInProfile = profile
@@ -476,8 +455,7 @@ final class PipelineStore {
         }
     }
 
-    /// kCGAnyInputEventType
-    private static let anyInputEvent = CGEventType(rawValue: ~0)!
+    private static let anyInputEvent = CGEventType(rawValue: ~0)!  // kCGAnyInputEventType
 
     /// 0 분이면 끔
     nonisolated static func isUserIdle(secondsSinceInput: TimeInterval, pauseMinutes: Int) -> Bool {

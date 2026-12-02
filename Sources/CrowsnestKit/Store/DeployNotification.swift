@@ -1,12 +1,10 @@
 import Foundation
 
 struct DeployNotification: Equatable {
-    /// 설정에서 종류별로 끄고 켬
     enum Kind: Equatable {
         case succeeded
         case failed
-        /// 중지 · 취소처럼 성공도 실패도 아닌 끝 — 실패 알림 설정을 따름
-        case stopped
+        case stopped  // 중지 · 취소처럼 성공도 실패도 아닌 끝 — 실패 알림 설정을 따름
         case awaitingApproval
         case rejected
     }

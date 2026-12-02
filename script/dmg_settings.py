@@ -12,7 +12,6 @@ hide_extensions = ["Crowsnest.app"]
 format = "UDZO"
 filesystem = "HFS+"
 
-# 창 660 x 400, 툴바 · 경로 막대 · 상태 막대 없이 아이콘만
 window_rect = ((200, 160), (660, 400))
 default_view = "icon-view"
 show_toolbar = False

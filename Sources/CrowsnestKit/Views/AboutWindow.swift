@@ -7,8 +7,7 @@ final class AppWindow: NSObject, NSWindowDelegate {
     private static var openWindows: Set<ObjectIdentifier> = []
 
     private let window: NSWindow
-    /// 언어를 바꿀 수 있어서 열 때마다 다시 읽음 — nil 이면 내용 쪽(탭 컨트롤러)이 제목을 붙임
-    private let title: (() -> String)?
+    private let title: (() -> String)?  // 언어를 바꿀 수 있어서 열 때마다 다시 읽음 — nil 이면 내용 쪽(탭 컨트롤러)이 제목을 붙임
 
     convenience init(title: (() -> String)?, hidesTitleBar: Bool, content: some View) {
         self.init(title: title, hidesTitleBar: hidesTitleBar, contentViewController: NSHostingController(rootView: content))
@@ -52,7 +51,6 @@ final class AppWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    /// 마지막 창이 닫히면 다시 메뉴바 전용으로
     func windowWillClose(_ notification: Notification) {
         Self.openWindows.remove(ObjectIdentifier(window))
         if Self.openWindows.isEmpty {

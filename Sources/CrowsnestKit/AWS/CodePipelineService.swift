@@ -1,15 +1,12 @@
 import Foundation
 
-/// 프로필 하나에서 고를 수 있는 파이프라인 목록
 struct ProfileCatalog: Identifiable, Sendable {
     let profile: String
     let region: String
     let pipelines: [String]
     let loadError: String?
-    /// 설정에서 숨긴 프로필 — 설정 창 목록엔 남기고 파이프라인은 조회하지 않음
-    var isHidden = false
-    /// aws configure 에 적힌 리전 — 설정 창에서 덮어썼을 때 원래 값을 같이 보여주려고. 없으면 nil
-    var configuredRegion: String?
+    var isHidden = false  // 설정 창 목록엔 남기고 파이프라인은 조회하지 않음
+    var configuredRegion: String?  // aws configure 에 적힌 리전 — 설정 창에서 덮어썼을 때 원래 값을 같이 보여주려고
 
     var id: String { profile }
 }
@@ -55,7 +52,6 @@ struct CodePipelineService: Sendable {
         }
     }
 
-    /// aws configure 에 등록된 프로필을 전부 훑어서 파이프라인 목록을 받아옴
     func loadCatalogs(using configuration: AppConfiguration) async throws -> [ProfileCatalog] {
         let profiles = try await cli.profileNames()
 

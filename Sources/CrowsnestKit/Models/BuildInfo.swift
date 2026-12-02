@@ -15,8 +15,7 @@ struct BuildInfo {
         )
     }()
 
-    /// swift run 처럼 번들 없이 떠도 로그 subsystem · 알림 설정 주소가 같은 값을 쓰게
-    static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.ldhbenecia.crowsnest"
+    static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.ldhbenecia.crowsnest"  // swift run 으로 번들 없이 떠도 같은 값을 쓰게
 
     static let repositoryURL = URL(string: "https://github.com/ldhbenecia/crowsnest")!
     static let releasesURL = repositoryURL.appending(path: "releases")

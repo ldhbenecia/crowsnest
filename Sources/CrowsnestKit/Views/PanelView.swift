@@ -3,7 +3,6 @@ import SwiftUI
 struct PanelView: View {
     @Bindable var store: PipelineStore
     @State private var isPicking = false
-    /// 끌고 있는 행 — 다른 행 위로 지나갈 때마다 그 자리로 옮김
     @State private var draggingRef: PipelineRef?
     @State private var isVisible = false
 
@@ -63,8 +62,7 @@ struct PanelView: View {
             if selection.isEmpty {
                 EmptyState { setPicking(true) }
             }
-            // 프로필이 하나여도 소제목을 띄움 — 안 띄우면 켜도 아무 변화가 없어 보임
-            let groups = store.configuration.groupByProfile ? PipelineStore.grouped(selection) : []
+            let groups = store.configuration.groupByProfile ? PipelineStore.grouped(selection) : []  // 프로필이 하나여도 소제목을 띄워야 켠 게 보임
             if !groups.isEmpty {
                 ForEach(groups, id: \.profile) { group in
                     Text(group.profile)
@@ -130,7 +128,6 @@ private struct HeaderSummary: View {
                 : L("\(watching)개 지켜보는 중", watching == 1 ? "Watching 1 pipeline" : "Watching \(watching) pipelines"))
             if let lastRefreshedAt = store.lastRefreshedAt {
                 Text(" · ")
-                // 한국어는 "방금 갱신", 영어는 "updated just now" 라 앞뒤가 다름
                 RelativeTimeText(date: lastRefreshedAt, prefix: L("", "updated "), suffix: L(" 갱신", ""))
             }
         }
