@@ -101,7 +101,7 @@ gh attestation verify ~/Downloads/Crowsnest-<버전>.dmg --repo ldhbenecia/crows
 
 ### 소스에서 빌드
 
-Xcode 없이 Command Line Tools 만 있으면 됨
+Xcode 가 필요함. Command Line Tools 만으로는 SwiftUI 매크로 플러그인이 없어서 `swift build` 가 `@State` 에서 실패함. Command Line Tools 만 있으면 UI 가 아닌 로직 테스트(`./script/test.sh`) 정도만 돌릴 수 있음
 
 ```bash
 git clone https://github.com/ldhbenecia/crowsnest.git
@@ -136,7 +136,7 @@ cd crowsnest
 </p>
 
 - **일반** — 언어, 로그인할 때 자동 실행, 패널을 AWS 프로필(롤)별로 묶기, 새 버전 확인, 갱신 주기(패널을 열어 두었을 때 · 닫혀 있을 때 · 배포나 승인 대기 중일 때), 저전력 모드에서 천천히
-- **알림** — 종류별로 켜고 끄기(성공 · 실패와 중지 · 승인 필요 · 반려), 소리
+- **알림** — 종류별로 켜고 끄기(성공 · 실패와 중지 · 승인 필요 · 반려), 소리, 알림에 상태와 파이프라인 이름만 보이기
 - **AWS** — `aws` 실행 파일(못 찾았을 때만 보임), 기본 리전, 프로필마다 보일지와 쓸 리전
 
 ### 롤 여러 개 쓰기

@@ -99,7 +99,7 @@ It should end with `✓ Verification succeeded!`. The `.sha256` files next to ea
 
 ### From source
 
-Only the Xcode Command Line Tools are needed.
+Needs Xcode. The Command Line Tools alone don't ship the SwiftUI macro plugin, so `swift build` fails on `@State`; with only them you can run the non-UI logic tests (`./script/test.sh`).
 
 ```bash
 git clone https://github.com/ldhbenecia/crowsnest.git
@@ -134,7 +134,7 @@ Open **Settings** from the `···` menu in the panel header, or press ⌘, whil
 </p>
 
 - **General** — language, open at login, group the panel by AWS profile (role), check for updates, refresh intervals (panel open, panel closed, while deploying or awaiting approval), slow down in Low Power Mode.
-- **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected) and toggle the sound.
+- **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected), toggle the sound, and show only the status and pipeline name in notifications.
 - **AWS** — the `aws` executable (shown only when it can't be found), default region, and for every profile whether to show it and which region to use.
 
 ### Multiple roles
