@@ -538,9 +538,10 @@ final class PipelineStore {
         lastRefreshedAt = .now
     }
 
-    /// 조회하는 사이에 선택 해제된 건 버림
+    /// 조회하는 사이에 선택 해제 · 숨긴 건 버림 — 숨기며 지운 지난 상태가 다시 들어가면 다시 보일 때 엉뚱한 알림이 나감
     private func apply(_ fresh: [PipelineSnapshot]) {
-        for snapshot in fresh where selection.contains(snapshot.ref) {
+        let visible = Set(visibleSelection)
+        for snapshot in fresh where visible.contains(snapshot.ref) {
             if let reason = snapshot.failureReason {
                 logger.error("\(snapshot.ref.id, privacy: .private(mask: .hash)) 조회 실패 · \(reason, privacy: .private)")
             }
