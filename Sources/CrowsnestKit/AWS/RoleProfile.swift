@@ -78,7 +78,16 @@ struct RoleProfile: Sendable, Equatable {
 }
 
 extension AWSCommandLine {
-    func baseSettings(of profile: String) async -> RoleProfile.BaseSettings {
+    /// 파일에 있는 프로필은 aws 를 네 번 띄우지 않고 바로 읽음 — credentials 파일에만 있는 프로필만 aws 에 물어봄
+    func baseSettings(of profile: String, configFile: AWSConfigFile = .load()) async -> RoleProfile.BaseSettings {
+        if configFile.value("region", of: profile) != nil {
+            return RoleProfile.BaseSettings(
+                ssoSession: configFile.value("sso_session", of: profile) ?? nil,
+                ssoStartURL: configFile.value("sso_start_url", of: profile) ?? nil,
+                ssoRegion: configFile.value("sso_region", of: profile) ?? nil,
+                region: configFile.value("region", of: profile) ?? nil
+            )
+        }
         async let ssoSession = configValue("sso_session", profile: profile)
         async let ssoStartURL = configValue("sso_start_url", profile: profile)
         async let ssoRegion = configValue("sso_region", profile: profile)

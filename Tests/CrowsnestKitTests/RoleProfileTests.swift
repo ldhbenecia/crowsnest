@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import CrowsnestKit
 
@@ -54,5 +55,21 @@ struct RoleProfileTests {
         #expect(!RoleProfile.isSafeConfigValue("ap-northeast-2\n[profile x]"))
         #expect(!RoleProfile.isSafeConfigValue("--debug"))
         #expect(!RoleProfile.isSafeConfigValue(""))
+    }
+}
+
+struct BaseSettingsTests {
+    @Test func 설정_파일에_있는_프로필은_aws_를_안_띄우고_파일에서_읽는다() async {
+        // 무엇을 물어도 실패하는 실행 파일이라 값이 나오면 파일에서 읽은 것
+        let cli = AWSCommandLine(executableURL: URL(fileURLWithPath: "/usr/bin/false"))
+        let file = AWSConfigFile(parsing: """
+            [profile sample-sso]
+            sso_session = sample
+            region = ap-northeast-2
+            """)
+
+        let settings = await cli.baseSettings(of: "sample-sso", configFile: file)
+
+        #expect(settings == RoleProfile.BaseSettings(ssoSession: "sample", ssoStartURL: nil, ssoRegion: nil, region: "ap-northeast-2"))
     }
 }

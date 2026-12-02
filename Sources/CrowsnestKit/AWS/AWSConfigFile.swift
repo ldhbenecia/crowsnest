@@ -43,9 +43,13 @@ struct AWSConfigFile: Sendable {
         sections[profile].map { $0["sso_session"] != nil || $0["sso_start_url"] != nil }
     }
 
-    /// 바깥 nil 은 파일에 그 프로필이 없음, 안쪽 nil 은 프로필은 있는데 리전이 없음
-    func region(of profile: String) -> String?? {
+    /// 바깥 nil 은 파일에 그 프로필이 없음, 안쪽 nil 은 프로필은 있는데 그 키가 없음
+    func value(_ key: String, of profile: String) -> String?? {
         guard let section = sections[profile] else { return nil }
-        return .some(section["region"].flatMap { $0.isEmpty ? nil : $0 })
+        return .some(section[key].flatMap { $0.isEmpty ? nil : $0 })
+    }
+
+    func region(of profile: String) -> String?? {
+        value("region", of: profile)
     }
 }
