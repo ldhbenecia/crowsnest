@@ -172,6 +172,7 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `notificationsEnabled` | `true` | Master switch for notifications. |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | Per-event notifications. |
 | `notificationSound` | `true` | Play a sound with notifications. |
+| `hidesNotificationDetails` | `false` | Show only the status and pipeline name in notifications. Commit messages, approvers and profile names stay in the panel, so they don't show up on the lock screen or while sharing your screen. |
 | `language` | `"system"` | `"system"`, `"en"` or `"ko"`. |
 | `groupByProfile` | `false` | Show pipelines under a heading per profile. |
 | `checkForUpdates` | `true` | Once a day, when the panel opens, check the latest GitHub release and show a note if it's newer. Only that one request is sent. |

@@ -156,6 +156,7 @@ cd crowsnest
 | `notificationsEnabled` | `true` | 알림 전체 켜기 · 끄기 |
 | `notifyOnSuccess` · `notifyOnFailure` · `notifyOnApprovalRequest` · `notifyOnRejection` | `true` | 종류별 알림 |
 | `notificationSound` | `true` | 알림 소리 |
+| `hidesNotificationDetails` | `false` | 알림에 상태와 파이프라인 이름만 보임. 커밋 메시지 · 승인자 · 프로필 이름은 패널에서만 보여서 잠금 화면 · 화면 공유에 안 드러남 |
 | `language` | `"system"` | `"system"` · `"en"` · `"ko"` |
 | `groupByProfile` | `false` | 패널에서 프로필마다 소제목 아래로 묶음 |
 | `checkForUpdates` | `true` | 패널을 열 때 하루 한 번 GitHub 최신 릴리스를 확인하고 새 버전이면 알려줌. 그 요청 하나만 보냄 |
