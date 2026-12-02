@@ -86,13 +86,20 @@ struct AppConfiguration: Codable, Sendable, Equatable {
             try? configuration.save(to: url)
             return (configuration, nil)
         }
-        // 있는데 못 읽는 파일은 덮어쓰지 않음
         do {
             let data = try Data(contentsOf: url)
             return (try JSONDecoder().decode(AppConfiguration.self, from: data), nil)
         } catch {
+            // 설정 창에서 뭐든 바꾸면 기본값으로 저장돼서, 손으로 고치던 원본이 사라지지 않게 먼저 옆에 복사해 둠
+            let backup = brokenBackupURL(for: url)
+            try? FileManager.default.removeItem(at: backup)
+            try? FileManager.default.copyItem(at: url, to: backup)
             return (AppConfiguration(), error.localizedDescription)
         }
+    }
+
+    static func brokenBackupURL(for url: URL = fileURL) -> URL {
+        url.deletingLastPathComponent().appending(path: url.lastPathComponent + ".broken")
     }
 
     func save(to url: URL = fileURL) throws {

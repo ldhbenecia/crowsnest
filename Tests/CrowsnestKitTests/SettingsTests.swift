@@ -27,6 +27,20 @@ struct SettingsTests {
         #expect(AppConfiguration.load(from: url).configuration == configuration)
     }
 
+    @Test func 못_읽는_설정_파일은_덮어쓰기_전에_옆에_복사해_둔다() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "crowsnest-\(UUID().uuidString)/config.json")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let broken = Data(#"{ "hiddenProfiles": ["a" "#.utf8)
+        try broken.write(to: url)
+
+        let loaded = AppConfiguration.load(from: url)
+        try loaded.configuration.save(to: url)
+
+        #expect(loaded.error != nil)
+        #expect(try Data(contentsOf: AppConfiguration.brokenBackupURL(for: url)) == broken)
+    }
+
     @Test func 알림은_종류별_설정을_따르고_전체를_끄면_다_막힌다() {
         var configuration = AppConfiguration()
         configuration.notifyOnSuccess = false

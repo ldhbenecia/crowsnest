@@ -29,8 +29,8 @@ final class PipelineStore {
         var notices: [String] = []
         if let configurationLoadError {
             notices.append(L(
-                "config.json 을 못 읽어서 기본값으로 실행 중 · \(configurationLoadError)",
-                "Couldn't read config.json, running with defaults · \(configurationLoadError)"
+                "config.json 을 못 읽어서 기본값으로 실행 중, 원본은 config.json.broken 에 둠 · \(configurationLoadError)",
+                "Couldn't read config.json, running with defaults. The original is in config.json.broken · \(configurationLoadError)"
             ))
         }
         if awsCLIPath == nil {
