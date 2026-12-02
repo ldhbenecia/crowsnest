@@ -136,7 +136,7 @@ private struct AttentionDetail: View {
     var body: some View {
         switch snapshot.condition {
         case .running(let progress?):
-            ForEach(progress.stage.actions.filter { $0.status == .inProgress }) { action in
+            ForEach(progress.stage.runningActions) { action in
                 ActionLine(action: action, caption: L("진행 중", "running"))
             }
         case .awaitingApproval(let progress):
