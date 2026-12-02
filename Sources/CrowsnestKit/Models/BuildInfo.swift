@@ -23,6 +23,11 @@ struct BuildInfo {
         version.map { version in commit.map { "\(version) (\($0))" } ?? version }
     }
 
+    /// AWS 요청에 붙이는 User-Agent — CloudTrail 에서 어떤 앱이 불렀는지 바로 알아보고 찾아올 수 있게 저장소 주소를 붙임
+    var userAgent: String {
+        "Crowsnest/\(version ?? "development") (+\(Self.repositoryURL.absoluteString))"
+    }
+
     /// 이슈 양식(.github/ISSUE_TEMPLATE/bug_report.yml)의 버전 · macOS 칸을 미리 채운 새 이슈 주소
     /// 프로필 · 파이프라인 이름은 공개 저장소에 남으면 안 돼서 넣지 않음
     var bugReportURL: URL {

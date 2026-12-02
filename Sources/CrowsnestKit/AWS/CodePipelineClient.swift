@@ -38,12 +38,34 @@ struct CodePipelineClient: Sendable {
         region: String,
         credentials: AWSCredentials
     ) async throws -> Response {
+        let urlRequest = try Self.signedRequest(
+            operation, body: JSONEncoder().encode(request),
+            profile: profile, region: region, credentials: credentials, date: .now
+        )
+        let (data, urlResponse) = try await Self.session.data(for: urlRequest)
+        guard let httpResponse = urlResponse as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            let failure = try? JSONDecoder().decode(ServiceFailure.self, from: data)
+            let code = failure?.code ?? "HTTP \((urlResponse as? HTTPURLResponse)?.statusCode ?? 0)"
+            throw AWSError.service(profile: profile, code: code, message: failure?.message)
+        }
+        return try JSONDecoder().decode(Response.self, from: data)
+    }
+
+    /// User-Agent 는 서명에서 뺌 — AWS SDK 들도 안 넣고, 중간 프록시가 고쳐 써도 서명이 안 깨지게
+    static func signedRequest(
+        _ operation: String,
+        body: Data,
+        profile: String,
+        region: String,
+        credentials: AWSCredentials,
+        date: Date,
+        userAgent: String = BuildInfo.current.userAgent
+    ) throws -> URLRequest {
         // 리전이 URL 호스트에 들어가서 이상한 값이면 서명된 요청이 엉뚱한 곳으로 나감
         guard AWSRegion.isValid(region),
               let url = URL(string: "https://codepipeline.\(region).amazonaws.com/") else {
             throw AWSError(profile: profile, kind: .other, detail: L("리전 이름이 이상함 · \(region)", "Invalid region name · \(region)"))
         }
-        let body = try JSONEncoder().encode(request)
         let signer = SignatureV4(credentials: credentials, region: region, service: "codepipeline")
         let headers = signer.signedHeaders(
             method: "POST",
@@ -53,7 +75,7 @@ struct CodePipelineClient: Sendable {
                 "x-amz-target": "CodePipeline_20150709.\(operation)",
             ],
             body: body,
-            date: .now
+            date: date
         )
 
         var urlRequest = URLRequest(url: url)
@@ -62,14 +84,8 @@ struct CodePipelineClient: Sendable {
         for (name, value) in headers {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
-
-        let (data, urlResponse) = try await Self.session.data(for: urlRequest)
-        guard let httpResponse = urlResponse as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            let failure = try? JSONDecoder().decode(ServiceFailure.self, from: data)
-            let code = failure?.code ?? "HTTP \((urlResponse as? HTTPURLResponse)?.statusCode ?? 0)"
-            throw AWSError.service(profile: profile, code: code, message: failure?.message)
-        }
-        return try JSONDecoder().decode(Response.self, from: data)
+        urlRequest.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        return urlRequest
     }
 }
 

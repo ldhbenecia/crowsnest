@@ -54,6 +54,24 @@ struct AWSRequestTests {
         #expect(headers["authorization"]?.contains("SignedHeaders=host;x-amz-date;x-amz-security-token;x-amz-target") == true)
     }
 
+    @Test func 요청에_User_Agent_를_붙이되_서명에는_안_넣는다() throws {
+        let request = try CodePipelineClient.signedRequest(
+            "GetPipelineState", body: Data("{}".utf8),
+            profile: "sample", region: "ap-northeast-1",
+            credentials: AWSCredentials(accessKeyId: "AKID", secretAccessKey: "secret", sessionToken: "token", expiration: nil),
+            date: .now,
+            userAgent: BuildInfo(version: "1.2.3", commit: nil, buildDate: nil).userAgent
+        )
+
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == "Crowsnest/1.2.3 (+https://github.com/ldhbenecia/crowsnest)")
+        let authorization = try #require(request.value(forHTTPHeaderField: "Authorization"))
+        #expect(authorization.contains("SignedHeaders=content-type;host;x-amz-date;x-amz-security-token;x-amz-target"))
+    }
+
+    @Test func 번들_없이_돌면_User_Agent_버전은_development() {
+        #expect(BuildInfo(version: nil, commit: nil, buildDate: nil).userAgent.hasPrefix("Crowsnest/development "))
+    }
+
     @Test func export_credentials_출력을_읽고_키는_설명에_안_찍힌다() throws {
         let output = #"{"Version": 1, "AccessKeyId": "AKID", "SecretAccessKey": "secret", "SessionToken": "token", "Expiration": "2026-10-21T09:00:00+00:00"}"#
 
