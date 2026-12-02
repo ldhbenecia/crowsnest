@@ -74,6 +74,16 @@ struct SettingsTests {
         ])
     }
 
+    @Test func 리전을_따라가다_이미_고른_것과_겹치면_하나만_남긴다() {
+        let catalogs = [ProfileCatalog(profile: "staging", region: "us-west-2", pipelines: ["web"], loadError: nil)]
+        let selection = [
+            PipelineRef(profile: "staging", region: "ap-northeast-1", name: "web"),
+            PipelineRef(profile: "staging", region: "us-west-2", name: "web"),
+        ]
+
+        #expect(PipelineStore.selection(selection, followingRegionsOf: catalogs) == [PipelineRef(profile: "staging", region: "us-west-2", name: "web")])
+    }
+
     @Test func 언어는_시스템_설정을_따르거나_직접_고른다() {
         #expect(Localization.prefersKorean(.system, preferredLanguages: ["ko-KR", "en-US"]))
         #expect(!Localization.prefersKorean(.system, preferredLanguages: ["en-US", "ko-KR"]))

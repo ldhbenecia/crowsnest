@@ -368,11 +368,18 @@ final class PipelineStore {
         previousExecutionIds[ref] = nil
     }
 
+    /// 새 리전의 같은 이름을 이미 골라 뒀으면 옮겨 간 쪽은 버림 — 같은 ref 가 둘이면 행이 하나만 그려지고 해제해도 하나가 남음
     nonisolated static func selection(_ selection: [PipelineRef], followingRegionsOf catalogs: [ProfileCatalog]) -> [PipelineRef] {
-        selection.map { ref in
-            guard let catalog = catalogs.first(where: { $0.profile == ref.profile }),
-                  catalog.region != ref.region, catalog.pipelines.contains(ref.name) else { return ref }
-            return PipelineRef(profile: ref.profile, region: catalog.region, name: ref.name)
+        var seen = Set<PipelineRef>()
+        return selection.compactMap { ref in
+            let followed: PipelineRef
+            if let catalog = catalogs.first(where: { $0.profile == ref.profile }),
+               catalog.region != ref.region, catalog.pipelines.contains(ref.name) {
+                followed = PipelineRef(profile: ref.profile, region: catalog.region, name: ref.name)
+            } else {
+                followed = ref
+            }
+            return seen.insert(followed).inserted ? followed : nil
         }
     }
 
