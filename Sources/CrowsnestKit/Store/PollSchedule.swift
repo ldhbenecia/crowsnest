@@ -14,7 +14,8 @@ struct PollSchedule {
     var seconds: Int {
         let base: Int
         if !conditions.isEmpty && conditions.allSatisfy(\.isUnavailable) {
-            base = Self.allFailingSeconds
+            // 패널이 닫혀 있으면 실패 중에 잘 될 때보다 자주 부르지 않게
+            base = isPanelOpen ? Self.allFailingSeconds : max(Self.allFailingSeconds, configuration.backgroundPollIntervalSeconds)
         } else if conditions.contains(where: \.isActive) {
             base = configuration.activePollIntervalSeconds
         } else if isPanelOpen {

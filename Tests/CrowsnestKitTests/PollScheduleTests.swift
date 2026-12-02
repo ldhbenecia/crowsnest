@@ -30,6 +30,14 @@ struct PollScheduleTests {
         #expect(seconds([.unavailable(reason: "expired"), .unavailable(reason: "expired")], isPanelOpen: true) == 300)
     }
 
+    @Test func 전부_조회_실패여도_패널이_닫혀_있으면_백그라운드_주기보다_자주_안_부른다() {
+        var configuration = AppConfiguration()
+        configuration.backgroundPollIntervalSeconds = 600
+
+        #expect(seconds([.unavailable(reason: "offline")], configuration: configuration) == 600)
+        #expect(seconds([.unavailable(reason: "offline")], isPanelOpen: true, configuration: configuration) == 300)
+    }
+
     @Test func 저전력_모드는_두_배로_늘리고_끄면_그대로() {
         var configuration = AppConfiguration()
         #expect(seconds([.running(nil)], isLowPowerMode: true, configuration: configuration) == 20)
