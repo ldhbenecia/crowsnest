@@ -17,11 +17,13 @@ fi
 
 APP_BUNDLE="$("$SCRIPT_DIR/bundle.sh" release)"
 
-# dmg 창 배치는 dmgbuild 로 — 버전을 고정해서 .build 아래 가상환경에 한 번만 깔아 둠
+# dmg 창 배치는 dmgbuild 로 — .build 아래 가상환경에 한 번만 깔아 둠
+# 해시가 맞는 휠만 받음 — 하위 의존성이 바뀌어도 릴리스 빌드에서 모르는 코드가 안 돌게
 DMGBUILD_ENV="$ROOT_DIR/.build/dmgbuild-venv"
 if [[ ! -x "$DMGBUILD_ENV/bin/dmgbuild" ]]; then
   python3 -m venv "$DMGBUILD_ENV"
-  "$DMGBUILD_ENV/bin/pip" install --quiet --disable-pip-version-check "dmgbuild==1.6.5"
+  "$DMGBUILD_ENV/bin/pip" install --quiet --disable-pip-version-check \
+    --require-hashes --only-binary :all: -r "$SCRIPT_DIR/dmgbuild-requirements.txt"
 fi
 
 rm -f "$DMG"

@@ -1,0 +1,10 @@
+# 릴리스 잡에서 돌아서 하위 의존성까지 버전 · 해시를 고정함 — 올릴 땐 PyPI 의 sha256 으로 같이 바꿈
+dmgbuild==1.6.5 \
+    --hash=sha256:e19ab8c5e8238e6455d9ccb9175817be7fd62b9cdd1eef20f63dd88e0ec469ab \
+    --hash=sha256:c5cbeec574bad84a324348aa7c36d4aada04568c99fb104dec18d22ba3259f45
+ds-store==1.3.4 \
+    --hash=sha256:6d8ae662921846c96b03c244a92aab19a5b4fb3d9cada118fc83cace9250f049 \
+    --hash=sha256:fc9f8cac2fc9274c7271288c4a1b0802fa418489cded5e28363a35fa5061294a
+mac-alias==2.2.4 \
+    --hash=sha256:c20f95f75d7f966dd8ea2f84c317d4ff4abee0db9cc8a13b454891c15aa04226 \
+    --hash=sha256:a505a1d3f5b7c0919db7b9a49bcc0d0bad2575189034206ac2ec722b9acd3999
