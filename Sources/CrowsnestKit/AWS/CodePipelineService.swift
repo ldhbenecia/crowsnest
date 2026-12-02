@@ -54,20 +54,21 @@ struct CodePipelineService: Sendable {
 
     func loadCatalogs(using configuration: AppConfiguration) async throws -> [ProfileCatalog] {
         let profiles = try await cli.profileNames()
+        let configFile = AWSConfigFile.load()
 
         let catalogs = await withTaskGroup(of: ProfileCatalog.self) { group in
             for profile in profiles {
-                group.addTask { await catalog(of: profile, configuration: configuration) }
+                group.addTask { await catalog(of: profile, configuration: configuration, configFile: configFile) }
             }
             return await group.reduce(into: [String: ProfileCatalog]()) { $0[$1.profile] = $1 }
         }
         return profiles.compactMap { catalogs[$0] }
     }
 
-    private func catalog(of profile: String, configuration: AppConfiguration) async -> ProfileCatalog {
-        // 덮어썼어도 원래 값을 보여줘야 해서 늘 읽음 — 목록을 불러올 때만이라 폴링엔 영향 없음
+    private func catalog(of profile: String, configuration: AppConfiguration, configFile: AWSConfigFile) async -> ProfileCatalog {
+        // 덮어썼어도 원래 값을 보여줘야 해서 늘 읽음 — 파일에 없는 프로필만 aws 에 물어봄
         // 덮어썼으면 조회에 필요 없는 값이라 기다리지 않고 파이프라인 목록과 같이 받음
-        async let configuredRegion = cli.configValue("region", profile: profile)
+        async let configuredRegion = configuredRegion(of: profile, in: configFile)
         let isHidden = configuration.hiddenProfiles.contains(profile)
         let region: String
         if configuration.regionOverrides[profile] != nil {
@@ -88,6 +89,11 @@ struct CodePipelineService: Sendable {
             profile: profile, region: region, pipelines: pipelines, loadError: loadError,
             isHidden: isHidden, configuredRegion: await configuredRegion
         )
+    }
+
+    private func configuredRegion(of profile: String, in configFile: AWSConfigFile) async -> String? {
+        if let region = configFile.region(of: profile) { return region }
+        return await cli.configValue("region", profile: profile)
     }
 
     private func pipelineNames(profile: String, region: String) async throws -> [String] {
