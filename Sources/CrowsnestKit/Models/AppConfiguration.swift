@@ -64,6 +64,16 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         language = (try? container.decodeIfPresent(AppLanguage.self, forKey: .language)) ?? defaults.language
     }
 
+    /// 덮어쓰지 않았을 때 따를 리전 — aws configure 값, 없으면 기본 리전
+    func followedRegion(configured: String?) -> String {
+        configured ?? defaultRegion
+    }
+
+    /// 조회에 쓸 리전 — 설정 창에서 덮어쓴 값이 먼저. 설정 창 메뉴와 실제 조회가 같은 순서를 쓰게 여기 한 곳에만 둠
+    func region(of profile: String, configured: String?) -> String {
+        regionOverrides[profile] ?? followedRegion(configured: configured)
+    }
+
     func allows(_ kind: DeployNotification.Kind) -> Bool {
         guard notificationsEnabled else { return false }
         return switch kind {

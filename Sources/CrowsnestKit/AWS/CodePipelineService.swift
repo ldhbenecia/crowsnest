@@ -71,31 +71,41 @@ struct CodePipelineService: Sendable {
 
     private func catalog(of profile: String, configuration: AppConfiguration) async -> ProfileCatalog {
         // 덮어썼어도 원래 값을 보여줘야 해서 늘 읽음 — 목록을 불러올 때만이라 폴링엔 영향 없음
-        let configuredRegion = await cli.configValue("region", profile: profile)
-        let region = configuration.regionOverrides[profile] ?? configuredRegion ?? configuration.defaultRegion
-        let catalog = { (pipelines: [String], loadError: String?) in
-            ProfileCatalog(
-                profile: profile, region: region, pipelines: pipelines, loadError: loadError,
-                isHidden: configuration.hiddenProfiles.contains(profile), configuredRegion: configuredRegion
+        // 덮어썼으면 조회에 필요 없는 값이라 기다리지 않고 파이프라인 목록과 같이 받음
+        async let configuredRegion = cli.configValue("region", profile: profile)
+        let isHidden = configuration.hiddenProfiles.contains(profile)
+        let region: String
+        if configuration.regionOverrides[profile] != nil {
+            region = configuration.region(of: profile, configured: nil)
+        } else {
+            region = configuration.region(of: profile, configured: await configuredRegion)
+        }
+        var pipelines: [String] = []
+        var loadError: String?
+        if !isHidden {
+            do {
+                pipelines = try await pipelineNames(profile: profile, region: region)
+            } catch {
+                loadError = error.localizedDescription
+            }
+        }
+        return ProfileCatalog(
+            profile: profile, region: region, pipelines: pipelines, loadError: loadError,
+            isHidden: isHidden, configuredRegion: await configuredRegion
+        )
+    }
+
+    private func pipelineNames(profile: String, region: String) async throws -> [String] {
+        var names: [String] = []
+        var nextToken: String?
+        repeat {
+            let page = try await client.call(
+                "ListPipelines", ListPipelinesRequest(nextToken: nextToken),
+                profile: profile, region: region, as: ListPipelinesResponse.self
             )
-        }
-        guard !configuration.hiddenProfiles.contains(profile) else {
-            return catalog([], nil)
-        }
-        do {
-            var names: [String] = []
-            var nextToken: String?
-            repeat {
-                let page = try await client.call(
-                    "ListPipelines", ListPipelinesRequest(nextToken: nextToken),
-                    profile: profile, region: region, as: ListPipelinesResponse.self
-                )
-                names += page.pipelines.map(\.name)
-                nextToken = page.nextToken
-            } while nextToken != nil
-            return catalog(names.sorted(), nil)
-        } catch {
-            return catalog([], error.localizedDescription)
-        }
+            names += page.pipelines.map(\.name)
+            nextToken = page.nextToken
+        } while nextToken != nil
+        return names.sorted()
     }
 }

@@ -98,13 +98,9 @@ private struct SettingsFooter: View {
         self.sentences = sentences
     }
 
-    init(sentences: [String]) {
-        self.sentences = sentences
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(sentences, id: \.self) { Text($0) }
+            ForEach(sentences.indices, id: \.self) { Text(sentences[$0]) }
         }
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.leading)
@@ -305,6 +301,7 @@ private struct ProfileSettings: View {
                 }
             }
             ForEach(store.catalogs) { catalog in
+                let override = store.configuration.regionOverrides[catalog.profile]
                 HStack(spacing: 10) {
                     Toggle(isOn: Binding(
                         get: { !store.configuration.hiddenProfiles.contains(catalog.profile) },
@@ -318,7 +315,7 @@ private struct ProfileSettings: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(catalog.profile)
                             // 덮어쓴 상태면 원래 값을 보여줌 — 되돌리기는 오른쪽 메뉴의 맨 위 항목
-                            if store.configuration.regionOverrides[catalog.profile] != nil {
+                            if override != nil {
                                 Text(catalog.configuredRegion.map { L("aws configure 값 \($0)", "aws configure: \($0)") }
                                     ?? L("aws configure 값 없음", "Not set in aws configure"))
                                     .font(.caption)
@@ -329,14 +326,14 @@ private struct ProfileSettings: View {
                     .toggleStyle(.checkbox)
                     Spacer()
                     Picker(L("리전", "Region"), selection: Binding(
-                        get: { store.configuration.regionOverrides[catalog.profile] },
+                        get: { override },
                         set: { region in store.updateConfiguration { $0.regionOverrides[catalog.profile] = region } }
                     )) {
                         // aws configure 에 없으면 기본 리전을 씀 — 칸이 좁아서 그 값만 괄호로
-                        let followed = catalog.configuredRegion ?? store.configuration.defaultRegion
+                        let followed = store.configuration.followedRegion(configured: catalog.configuredRegion)
                         Text(L("aws configure 따름 (\(followed))", "From aws configure (\(followed))")).tag(String?.none)
                         Divider()
-                        RegionOptions(current: store.configuration.regionOverrides[catalog.profile], asOptional: true)
+                        RegionOptions(current: override, asOptional: true)
                     }
                     .labelsHidden()
                     .fixedSize()
@@ -417,16 +414,20 @@ struct AddRoleProfileSheet: View {
                         .pickerStyle(.segmented)
                     }
                 } footer: {
-                    // 시트가 좁아서(각주 약 390pt) 영어는 두 문장으로 나눔
-                    SettingsFooter(sentences: base == nil
-                        ? [L("기준 프로필 설정을 읽는 중", "Reading the base profile")]
-                        : usesSingleSignOn
-                        ? (Localization.isKorean
-                            ? ["기준 프로필과 같은 SSO 로그인을 씀 — aws sso login 은 한 번이면 됨"]
-                            : ["Uses the base profile's SSO sign-in.", "One aws sso login covers both."])
-                        : (Localization.isKorean
-                            ? ["기준 프로필의 자격 증명으로 이 롤을 assume 함. MFA 롤은 못 씀"]
-                            : ["Assumes this role with the base profile's credentials.", "Roles that require MFA aren't supported."]))
+                    // 시트가 좁아서(각주 약 390pt) 두 문장으로 나눔
+                    if base == nil {
+                        SettingsFooter(L("기준 프로필 설정을 읽는 중", "Reading the base profile"))
+                    } else if usesSingleSignOn {
+                        SettingsFooter(
+                            L("기준 프로필과 같은 SSO 로그인을 씀", "Uses the base profile's SSO sign-in."),
+                            L("aws sso login 은 한 번이면 됨", "One aws sso login covers both.")
+                        )
+                    } else {
+                        SettingsFooter(
+                            L("기준 프로필의 자격 증명으로 이 롤을 assume 함", "Assumes this role with the base profile's credentials."),
+                            L("MFA 가 필요한 롤은 못 씀", "Roles that require MFA aren't supported.")
+                        )
+                    }
                 }
 
                 Section {
