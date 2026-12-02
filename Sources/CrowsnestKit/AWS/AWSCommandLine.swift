@@ -26,6 +26,22 @@ struct AWSCommandLine: Sendable {
     /// profile 은 실패했을 때 안내 문구에만 씀
     /// terminatesOnCancel 은 사람을 기다리는 명령만 — 자격 증명 조회 같은 건 호출한 쪽이 취소돼도 끝까지 받아서 캐시를 채움
     func run(_ arguments: [String], profile: String? = nil, terminatesOnCancel: Bool = false) async throws -> Data {
+        // 사람을 기다리는 명령이 자리를 오래 쥐고 있으면 다른 조회가 다 막혀서 상한에서 뺌
+        guard !terminatesOnCancel else {
+            return try await launch(arguments, profile: profile, terminatesOnCancel: true)
+        }
+        await ProcessLimiter.shared.acquire()
+        do {
+            let output = try await launch(arguments, profile: profile, terminatesOnCancel: false)
+            await ProcessLimiter.shared.release()
+            return output
+        } catch {
+            await ProcessLimiter.shared.release()
+            throw error
+        }
+    }
+
+    private func launch(_ arguments: [String], profile: String?, terminatesOnCancel: Bool) async throws -> Data {
         let process = Process()
         process.executableURL = executableURL
         process.arguments = arguments
@@ -85,6 +101,37 @@ struct AWSCommandLine: Sendable {
                 semaphore.wait()
                 continuation.resume()
             }
+        }
+    }
+}
+
+/// aws 는 파이썬이라 하나에 수십 MB 를 쓰고, 하나마다 파이프 읽기 · 종료 대기로 GCD 스레드를 셋씩 막음
+/// 프로필이 많을 때 목록을 불러오며 한꺼번에 수십 개를 띄우지 않게 동시에 도는 수를 묶음
+actor ProcessLimiter {
+    static let shared = ProcessLimiter(limit: 4)
+
+    private let limit: Int
+    private var running = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    func acquire() async {
+        guard running >= limit else {
+            running += 1
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// 기다리는 쪽이 있으면 자리를 그대로 넘김 — running 은 그대로
+    func release() {
+        if waiting.isEmpty {
+            running -= 1
+        } else {
+            waiting.removeFirst().resume()
         }
     }
 }
