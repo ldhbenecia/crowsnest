@@ -157,7 +157,8 @@ final class PipelineStore {
         }
         // 알림 · 소리 같은 건 다음 조회를 기다려도 됨 — 바로 조회하는 건 결과가 달라지는 설정만
         // 숨기기는 화면에서 빼기만 해서 다시 조회할 게 없고, 남은 파이프라인 상태에 맞춰 주기만 다시 잡음
-        if pathChanged || regionsChanged || unhidden {
+        // 리전 변경은 목록을 다시 불러온 뒤 고른 파이프라인이 새 리전으로 옮겨갈 때 followRegionChanges 가 조회함 — 여기서 부르면 옛 리전을 한 번 더 조회함
+        if pathChanged || unhidden {
             requestRefresh()
         } else if !newlyHidden.isEmpty
             || updated.pollIntervalSeconds != previous.pollIntervalSeconds
