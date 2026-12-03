@@ -5,6 +5,7 @@ import UserNotifications
 @MainActor
 final class Notifier: NSObject {
     private let isBundled = Bundle.main.bundleIdentifier != nil
+    var openPanel: (@MainActor () -> Void)?  // 링크 없는 알림을 눌렀을 때
 
     override init() {
         super.init()
@@ -18,7 +19,7 @@ final class Notifier: NSObject {
     }
 
     /// 권한을 거부했으면 시스템이 안 띄움 — 사용자 선택이라 우회하지 않음
-    func post(title: String, body: String, link: URL, playsSound: Bool) {
+    func post(title: String, body: String, link: URL?, playsSound: Bool) {
         guard isBundled else {
             postWithAppleScript(title: title, body: body)
             return
@@ -27,7 +28,7 @@ final class Notifier: NSObject {
         content.title = title
         content.body = body
         content.sound = playsSound ? .default : nil
-        content.userInfo = ["url": link.absoluteString]
+        content.userInfo = link.map { ["url": $0.absoluteString] } ?? [:]
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         )
@@ -64,6 +65,8 @@ extension Notifier: UNUserNotificationCenterDelegate {
     ) {
         if let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) {
             Task { @MainActor in NSWorkspace.shared.open(url) }
+        } else {
+            Task { @MainActor in self.openPanel?() }
         }
         completionHandler()
     }

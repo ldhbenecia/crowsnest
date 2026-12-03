@@ -29,7 +29,7 @@ open -a Crowsnest --args --test-notification    # 배포를 기다리지 않고 
 - aws CLI 는 `configure list-profiles` · `configure export-credentials` · `sso login` 에만 씀. 리전은 `AWSConfigFile` 이 `~/.aws/config` 를 직접 읽고, 파이프라인 조회는 SigV4 서명한 API 직접 호출(`CodePipelineClient`)
 - `~/.aws` 설정 파일이 바뀌었는지는 `AWSConfigStamp` 로 봄 — 바뀌면 받아 둔 자격 증명을 버리고 프로필 목록을 다시 불러옴
 - 갱신은 `PollLoop` 한 곳에서만, 나머지는 `requestRefresh`(바로 갱신) · `reschedule`(주기만 다시 계산)로 대기만 깨움. 주기는 `PollSchedule` 한 곳에서만 정함. 화면 꺼짐 · 잠금 · 잠자기 · 자리 비움 멈춤도 `PollLoop` 가 맡음
-- 알릴지 말지는 `DeployNotifier`(직전 상태 기억) · `DeployNotification.make`(판정)에서 정하고 띄우는 건 `PipelineStore`
+- 알릴지 말지는 `DeployNotifier`(직전 상태 기억) · `DeployNotification.make`(판정), 로그인 필요 알림은 `SignInReminder` 에서 정하고 띄우는 건 `PipelineStore`
 - 설정을 바꿨을 때 무엇을 다시 할지는 `ConfigurationChange` 값 하나로 정함 — 규칙을 바꾸면 테스트도 같이
 - 새 버전 안내는 `UpdateState`, 고른 파이프라인 목록 다루기는 `PipelineSelection` 의 순수 함수. store 를 안 띄우고 테스트할 수 있는 건 이렇게 밖으로 뺌
 - 배터리: 폴링마다 프로세스를 띄우지 않음(자격 증명은 `CredentialCache` 가 만료 전까지 재사용), 패널이 닫혀 있으면 애니메이션을 멈춤, 자리 비움 · 저전력 모드에선 덜 부름

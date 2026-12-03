@@ -70,6 +70,7 @@ final class PipelineStore {
     @ObservationIgnored private var service: CodePipelineService?
     @ObservationIgnored private let notifier: Notifier?  // 미리보기 스토어는 알림 권한을 묻지 않게 nil
     @ObservationIgnored private var deployNotifier = DeployNotifier()
+    @ObservationIgnored private var signInReminder = SignInReminder()
     @ObservationIgnored private var pollLoop: PollLoop?  // 미리보기 스토어는 폴링하지 않게 nil
     @ObservationIgnored private var isPanelOpen = false
     @ObservationIgnored private var catalogStamp: AWSConfigStamp?  // 목록을 불러올 때의 ~/.aws 설정 파일 상태
@@ -427,6 +428,15 @@ final class PipelineStore {
                 snapshots[snapshot.ref] = snapshot
             }
         }
+        if let reminder = signInReminder.notification(needingSignIn: profilesNeedingSignIn, configuration: configuration) {
+            logger.info("로그인 필요 알림")
+            notifier?.post(title: reminder.title, body: reminder.body, link: nil, playsSound: configuration.notificationSound)
+        }
+    }
+
+    /// 링크 없는 알림(로그인 필요)을 누르면 — 로그인 버튼이 있는 패널을 띄움
+    func onNotificationOpensPanel(_ openPanel: @escaping @MainActor () -> Void) {
+        notifier?.openPanel = openPanel
     }
 
     private var pollSeconds: Int {

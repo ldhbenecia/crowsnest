@@ -21,6 +21,10 @@ final class StatusItemController: NSObject {
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         self.statusItem = statusItem
         observeMenuBarImage()
+        store.onNotificationOpensPanel { [weak self] in
+            guard let self, panel?.isVisible != true else { return }
+            openPanel()
+        }
     }
 
     /// 언어도 읽어서 언어를 바꾸면 VoiceOver 설명이 따라감
