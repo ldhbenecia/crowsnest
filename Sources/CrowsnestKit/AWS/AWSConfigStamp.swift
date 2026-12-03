@@ -11,10 +11,20 @@ struct AWSConfigStamp: Equatable, Sendable {
     private let files: [FileStamp?]  // 파일이 없으면 nil — 새로 생기거나 지워져도 바뀐 것으로 봄
 
     static func current(environment: [String: String] = ProcessInfo.processInfo.environment) -> AWSConfigStamp {
-        AWSConfigStamp(files: paths(environment: environment).map { path in
-            guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
-            return FileStamp(modified: attributes[.modificationDate] as? Date, size: (attributes[.size] as? NSNumber)?.intValue)
-        })
+        AWSConfigStamp(files: paths(environment: environment).map(fileStamp))
+    }
+
+    /// aws sso login 이 토큰을 써 두는 곳 — 터미널에서 로그인해도 바뀌어서 만료로 멈춘 조회를 다시 시작하는 신호로 씀
+    static func signInCache(
+        directory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".aws/sso/cache")
+    ) -> AWSConfigStamp {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? []
+        return AWSConfigStamp(files: names.sorted().map { fileStamp(atPath: directory.appending(path: $0).path(percentEncoded: false)) })
+    }
+
+    private static func fileStamp(atPath path: String) -> FileStamp? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
+        return FileStamp(modified: attributes[.modificationDate] as? Date, size: (attributes[.size] as? NSNumber)?.intValue)
     }
 
     /// aws CLI 와 같은 순서 — 환경 변수가 있으면 그 경로, 없으면 홈 아래 기본 경로

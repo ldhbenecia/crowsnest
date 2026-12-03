@@ -16,6 +16,21 @@ struct CredentialCacheTests {
         return AWSCommandLine(executableURL: script)
     }
 
+    /// expired 파일이 있는 동안은 SSO 만료로 실패하는 가짜 aws
+    private static func expiringCLI(in directory: URL) throws -> AWSCommandLine {
+        let counter = directory.appending(path: "count").path(percentEncoded: false)
+        let expired = directory.appending(path: "expired").path(percentEncoded: false)
+        let script = directory.appending(path: "aws")
+        try Data("""
+        #!/bin/sh
+        n=$(cat '\(counter)' 2>/dev/null || echo 0); n=$((n+1)); echo $n > '\(counter)'
+        if [ -e '\(expired)' ]; then echo "Error loading SSO Token: Token for dev does not exist" >&2; exit 255; fi
+        echo "{\\"AccessKeyId\\": \\"KEY$n\\", \\"SecretAccessKey\\": \\"secret\\"}"
+        """.utf8).write(to: script)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path(percentEncoded: false))
+        return AWSCommandLine(executableURL: script)
+    }
+
     private static func temporaryDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -62,5 +77,29 @@ struct CredentialCacheTests {
         #expect(created != missing)
         try FileManager.default.removeItem(at: credentials)
         #expect(AWSConfigStamp.current(environment: environment) == missing)
+    }
+
+    @Test func 세션이_만료되면_로그인할_때까지_aws_를_다시_부르지_않는다() async throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let signInCache = directory.appending(path: "sso-cache")
+        try FileManager.default.createDirectory(at: signInCache, withIntermediateDirectories: true)
+        let expired = directory.appending(path: "expired")
+        try Data().write(to: expired)
+        let environment = ["AWS_CONFIG_FILE": directory.appending(path: "config").path(percentEncoded: false)]
+        let cache = CredentialCache(
+            cli: try Self.expiringCLI(in: directory),
+            readStamp: { AWSConfigStamp.current(environment: environment) },
+            readSignInStamp: { AWSConfigStamp.signInCache(directory: signInCache) }
+        )
+        let callCount = { try String(contentsOf: directory.appending(path: "count"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        await #expect(throws: AWSError.self) { try await cache.credentials(for: "dev") }
+        try FileManager.default.removeItem(at: expired)
+        await #expect(throws: AWSError.self) { try await cache.credentials(for: "dev") }
+        #expect(try callCount() == "1")
+
+        try Data("{}".utf8).write(to: signInCache.appending(path: "token.json"))
+        #expect(try await cache.credentials(for: "dev").accessKeyId == "KEY2")
     }
 }

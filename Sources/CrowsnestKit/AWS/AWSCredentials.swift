@@ -38,22 +38,30 @@ actor CredentialCache {
     private static let expirationMargin: TimeInterval = 5 * 60  // 만료 직전 요청이 서명 도중에 끊기지 않게 여유를 둠
     private static let staticKeyLifetime: TimeInterval = 60 * 60  // 만료가 없는 키도 바뀌었을 수 있어서 가끔 다시 읽음
 
-    private static let failureLifetime: TimeInterval = 5 * 60  // SSO 가 만료되면 로그인할 때까지 계속 실패하니 그동안 aws 를 다시 띄우지 않음
+    private static let failureLifetime: TimeInterval = 5 * 60  // 실패마다 aws 를 다시 띄우지 않게
 
     private let cli: AWSCommandLine
     private let readStamp: @Sendable () -> AWSConfigStamp
+    private let readSignInStamp: @Sendable () -> AWSConfigStamp
     private var stamp: AWSConfigStamp?
+    private var signInStamp: AWSConfigStamp?
     private var entries: [String: Entry] = [:]
     private var failures: [String: (error: any Error, retryAfter: Date)] = [:]
     private var pending: [String: Task<AWSCredentials, any Error>] = [:]
 
-    init(cli: AWSCommandLine, readStamp: @escaping @Sendable () -> AWSConfigStamp = { AWSConfigStamp.current() }) {
+    init(
+        cli: AWSCommandLine,
+        readStamp: @escaping @Sendable () -> AWSConfigStamp = { AWSConfigStamp.current() },
+        readSignInStamp: @escaping @Sendable () -> AWSConfigStamp = { AWSConfigStamp.signInCache() }
+    ) {
         self.cli = cli
         self.readStamp = readStamp
+        self.readSignInStamp = readSignInStamp
     }
 
     func credentials(for profile: String) async throws -> AWSCredentials {
         forgetAllIfConfigChanged()
+        forgetFailuresIfSignedIn()
         if let entry = entries[profile], entry.refreshAfter > .now {
             return entry.credentials
         }
@@ -82,7 +90,9 @@ actor CredentialCache {
             return credentials
         } catch {
             if stamp == requestedStamp {
-                failures[profile] = (error, Date.now.addingTimeInterval(Self.failureLifetime))
+                // 세션 만료는 로그인 전엔 계속 실패해서 로그인 · 새로고침 · 설정 변경 전까지 다시 안 부름
+                let isExpiredSession = (error as? AWSError)?.kind == .expiredSession
+                failures[profile] = (error, isExpiredSession ? .distantFuture : Date.now.addingTimeInterval(Self.failureLifetime))
             }
             throw error
         }
@@ -98,6 +108,16 @@ actor CredentialCache {
             pending.removeAll()
         }
         stamp = current
+    }
+
+    /// 터미널에서 aws sso login 을 했을 수 있어서 토큰 캐시가 바뀌면 실패 기억을 지움
+    private func forgetFailuresIfSignedIn() {
+        let current = readSignInStamp()
+        guard current != signInStamp else { return }
+        if signInStamp != nil {
+            failures.removeAll()
+        }
+        signInStamp = current
     }
 
     /// 서버가 토큰을 거절했을 때 — 다음 요청에서 새로 받음
