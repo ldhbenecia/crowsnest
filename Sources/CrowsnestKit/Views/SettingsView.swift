@@ -277,10 +277,10 @@ struct CategorySettings: View {
 
     var body: some View {
         Form {
+            ForEach(store.configuration.categories, id: \.name) { category in
+                CategoryRow(store: store, category: category)
+            }
             Section {
-                ForEach(store.configuration.categories, id: \.name) { category in
-                    CategoryRow(store: store, category: category)
-                }
                 Button(L("카테고리 추가", "Add Category")) {
                     store.updateConfiguration { $0.addCategory() }
                 }
@@ -316,26 +316,17 @@ private struct CategoryRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                TextField(L("이름", "Name"), text: $name)
-                    .labelsHidden()
-                    .focused($focusedField, equals: .name)
-                    .onSubmit(commitName)
-                Button {
-                    store.updateConfiguration { $0.removeCategory(category.name) }
-                } label: {
-                    Image(systemName: "minus.circle")
-                }
-                .buttonStyle(.borderless)
-                .help(L("카테고리 지우기", "Delete Category"))
-            }
-            TextField(L("키워드 (쉼표로 구분)", "Keywords (comma-separated)"), text: $keywords, prompt: Text("prod, live"))
-                .labelsHidden()
+        Section {
+            TextField(L("이름", "Name"), text: $name)
+                .focused($focusedField, equals: .name)
+                .onSubmit(commitName)
+            TextField(L("키워드", "Keywords"), text: $keywords, prompt: Text(L("쉼표로 구분", "Comma-separated")))
                 .focused($focusedField, equals: .keywords)
                 .onSubmit(commitKeywords)
+            Button(L("카테고리 지우기", "Delete Category"), role: .destructive) {
+                store.updateConfiguration { $0.removeCategory(category.name) }
+            }
         }
-        .padding(.vertical, 2)
         .onChange(of: focusedField) { previous, _ in
             if previous == .name { commitName() }
             if previous == .keywords { commitKeywords() }
