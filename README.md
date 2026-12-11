@@ -177,7 +177,7 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `groupByProfile` | `false` | Show pipelines under a heading per profile. |
 | `checkForUpdates` | `true` | Once a day, when the panel opens, check the latest GitHub release and show a note if it's newer. Only that one request is sent. |
 
-If every pipeline fails to load (offline, expired session), Crowsnest retries every 5 minutes until you press refresh.
+If every pipeline fails to load (offline and so on), Crowsnest retries every 5 minutes until you press refresh. When an SSO session expires it notifies you once and stops calling `aws` until you sign in again, including with `aws sso login` in Terminal.
 
 ## What AWS sees
 
