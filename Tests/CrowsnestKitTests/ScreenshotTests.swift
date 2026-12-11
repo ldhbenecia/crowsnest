@@ -38,7 +38,7 @@ struct ScreenshotTests {
 
     @Test func 프로필별로_묶기() throws {
         var configuration = AppConfiguration()
-        configuration.groupByProfile = true
+        configuration.panelGrouping = .profile
         let store = PipelineStore(previewSnapshots: SampleData.snapshots(now: now), refreshedAt: now, configuration: configuration)
         try render(PanelChrome { PanelView(store: store) }, scheme: .dark, name: "panel-grouped")
     }

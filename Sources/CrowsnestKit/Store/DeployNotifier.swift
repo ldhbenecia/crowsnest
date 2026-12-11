@@ -13,7 +13,7 @@ struct DeployNotifier {
         let previousExecutionId = previousExecutionIds[snapshot.ref]
         previousExecutionIds[snapshot.ref] = snapshot.execution?.id
         guard let made = DeployNotification.make(previous: previous, previousExecutionId: previousExecutionId, snapshot: snapshot),
-              configuration.allows(made.kind) else { return nil }
+              configuration.allows(made.kind), configuration.notifiesAbout(snapshot.ref) else { return nil }
         return configuration.hidesNotificationDetails ? made.withoutDetails : made
     }
 

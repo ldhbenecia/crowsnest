@@ -21,8 +21,14 @@ struct AppConfiguration: Codable, Sendable, Equatable {
     var hidesNotificationDetails = false  // 알림 본문의 커밋 메시지 · 승인자 · 프로필 이름을 빼고 패널에서만 보임 — 화면 공유 · 잠금 화면에 안 드러나게
 
     var language = AppLanguage.system
-    var groupByProfile = false  // 패널에서 파이프라인을 프로필 소제목 아래로 묶음 — 롤을 여러 개 쓸 때 섞여 보이지 않게
+    var panelGrouping = PanelGrouping.none  // 패널에서 프로필 · 카테고리 소제목 아래로 묶음 — 롤 · 환경이 여럿일 때 섞여 보이지 않게
+    var categories = PipelineCategory.defaults
+    var pipelineCategories: [String: String] = [:]  // 패널에서 직접 지정한 카테고리 — "프로필|파이프라인" 키, 빈 문자열이면 미분류
     var checkForUpdates = true  // 하루 한 번 GitHub 최신 릴리스를 봄
+
+    private enum LegacyKeys: String, CodingKey {
+        case groupByProfile  // panelGrouping 이전 버전
+    }
 
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: ".config/crowsnest/config.json")
@@ -54,10 +60,17 @@ struct AppConfiguration: Codable, Sendable, Equatable {
         notifyOnRejection = try value(.notifyOnRejection, defaults.notifyOnRejection)
         notificationSound = try value(.notificationSound, defaults.notificationSound)
         hidesNotificationDetails = try value(.hidesNotificationDetails, defaults.hidesNotificationDetails)
-        groupByProfile = try value(.groupByProfile, defaults.groupByProfile)
-        checkForUpdates = try value(.checkForUpdates, defaults.checkForUpdates)
         // 모르는 값이면 파일 전체를 못 읽는 대신 시스템 언어로
         language = (try? container.decodeIfPresent(AppLanguage.self, forKey: .language)) ?? defaults.language
+        // 예전 버전의 groupByProfile 도 읽음
+        let legacyGroupByProfile = try decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Bool.self, forKey: .groupByProfile) ?? false
+        panelGrouping = (try? container.decodeIfPresent(PanelGrouping.self, forKey: .panelGrouping)) ?? (legacyGroupByProfile ? .profile : defaults.panelGrouping)
+        // 손으로 고치다 같은 이름을 두 번 적으면 묶음 · 토글이 섞여서 처음 것만 남김
+        var seenCategoryNames = Set<String>()
+        categories = try container.decodeIfPresent([PipelineCategory].self, forKey: .categories)?.filter { seenCategoryNames.insert($0.name).inserted }
+            ?? PipelineCategory.defaults(isKorean: Localization.prefersKorean(language))
+        pipelineCategories = try value(.pipelineCategories, defaults.pipelineCategories)
+        checkForUpdates = try value(.checkForUpdates, defaults.checkForUpdates)
     }
 
     /// 덮어쓰지 않았을 때 따를 리전
@@ -142,6 +155,17 @@ enum Preferences {
             return (try? JSONDecoder().decode([PipelineRef].self, from: data)) ?? []
         }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: selectionKey) }
+    }
+
+    private static let categoryFilterKey = "categoryFilter"
+
+    /// 패널을 다시 열어도 보던 탭 그대로
+    static var categoryFilter: CategoryFilter {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: categoryFilterKey) else { return .all }
+            return (try? JSONDecoder().decode(CategoryFilter.self, from: data)) ?? .all
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: categoryFilterKey) }
     }
 
     private static let dismissedUpdateKey = "dismissedUpdateVersion"

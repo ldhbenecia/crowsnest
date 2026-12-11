@@ -133,9 +133,19 @@ Open **Settings** from the `···` menu in the panel header, or press ⌘, whil
   <img src="docs/images/settings-aws.png" width="556" alt="AWS settings: aws CLI path, default region and per-profile visibility and region">
 </p>
 
-- **General** — language, open at login, group the panel by AWS profile (role), check for updates, refresh intervals (panel open, panel closed, while deploying or awaiting approval), slow down in Low Power Mode.
-- **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected), toggle the sound, and show only the status and pipeline name in notifications.
+- **General** — language, open at login, group the panel by AWS profile (role) or category, check for updates, refresh intervals (panel open, panel closed, while deploying or awaiting approval), slow down in Low Power Mode.
+- **Notifications** — turn notifications on or off per event (succeeded, failed or stopped, approval needed, rejected), toggle the sound, turn notifications off per category, and show only the status and pipeline name in notifications.
+- **Categories** — categories such as production and test, and the name keywords that sort pipelines into them.
 - **AWS** — the `aws` executable (shown only when it can't be found), default region, and for every profile whether to show it and which region to use.
+
+### Categories
+
+If production and test pipelines are mixed together, sort them into categories. It starts with **Production** (`prod`, `prd`, `production`, `live`) and **Test** (`dev`, `develop`, `test`, `stg`, `stage`, `staging`, `qa`, `beta`, `sandbox`).
+
+- **Name rules** — a pipeline joins a category when a part of its name split by `-`, `_` or `.` matches a keyword, so `web-api-prod` is production and `product-api` stays uncategorized. The first matching category wins.
+- **Choose yourself** — right-click a pipeline in the panel and pick one under **Category**. This beats the name rules.
+- **Panel** — once any pipeline has a category, tabs for All, each category and Uncategorized appear at the top. Tabs only filter the view; polling and notifications carry on. You can also group the panel by category in **Settings → General**.
+- **Notifications** — turn them off per category in **Settings → Notifications**. Uncategorized pipelines always notify.
 
 ### Multiple roles
 
@@ -146,7 +156,7 @@ If you switch between several roles, add one profile per role with **+** next to
 
 The profile is written to `~/.aws/config` with `aws configure set`. To remove it, delete its section from that file.
 
-With many pipelines across roles, turn on **Group pipelines by AWS profile (role) in the panel** in **Settings → General** to show each profile under its own heading.
+With many pipelines across roles, set **Group pipelines in the panel** to **By AWS Profile (Role)** in **Settings → General** to show each profile under its own heading.
 
 <p align="center">
   <img src="docs/images/panel-grouped.png" width="456" alt="Panel with pipelines grouped under each profile">
@@ -174,7 +184,9 @@ Everything is stored in `~/.config/crowsnest/config.json`, so you can also keep 
 | `notificationSound` | `true` | Play a sound with notifications. |
 | `hidesNotificationDetails` | `false` | Show only the status and pipeline name in notifications. Commit messages, approvers and profile names stay in the panel, so they don't show up on the lock screen or while sharing your screen. |
 | `language` | `"system"` | `"system"`, `"en"` or `"ko"`. |
-| `groupByProfile` | `false` | Show pipelines under a heading per profile. |
+| `panelGrouping` | `"none"` | Show pipelines under headings: `"none"`, `"profile"` or `"category"`. An old `groupByProfile: true` is read as `"profile"`. |
+| `categories` | Production, Test | Categories, e.g. `[{"name": "Production", "keywords": ["prod", "live"], "notifies": true}]`. Earlier ones match first. |
+| `pipelineCategories` | `{}` | Categories chosen in the panel. Keys are `"profile|pipeline"`; `""` means uncategorized. |
 | `checkForUpdates` | `true` | Once a day, when the panel opens, check the latest GitHub release and show a note if it's newer. Only that one request is sent. |
 
 If every pipeline fails to load (offline and so on), Crowsnest retries every 5 minutes until you press refresh. When an SSO session expires it notifies you once and stops calling `aws` until you sign in again, including with `aws sso login` in Terminal.

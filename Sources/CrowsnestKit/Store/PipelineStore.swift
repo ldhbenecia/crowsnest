@@ -10,6 +10,9 @@ final class PipelineStore {
     static let shared = PipelineStore()
 
     private(set) var selection: [PipelineRef]
+    var categoryFilter = Preferences.categoryFilter {
+        didSet { Preferences.categoryFilter = categoryFilter }
+    }
     private(set) var snapshots: [PipelineRef: PipelineSnapshot] = [:]
     private(set) var catalogs: [ProfileCatalog] = []
 
@@ -178,6 +181,43 @@ final class PipelineStore {
     /// 숨긴 프로필의 파이프라인은 선택은 남겨두고(다시 보이면 돌아오게) 화면 · 조회에서만 뺌
     var visibleSelection: [PipelineRef] {
         selection.filter { !configuration.hiddenProfiles.contains($0.profile) }
+    }
+
+    /// 카테고리를 다 지웠거나 고른 파이프라인이 전부 미분류면 탭을 안 띄움
+    var categoryTabs: [CategoryFilter] {
+        let present = Set(visibleSelection.compactMap(configuration.category(of:)))
+        guard !present.isEmpty else { return [] }
+        let categories = configuration.categories.map(\.name).filter(present.contains).map(CategoryFilter.category)
+        let hasUncategorized = visibleSelection.contains { configuration.category(of: $0) == nil }
+        return [.all] + categories + (hasUncategorized ? [.uncategorized] : [])
+    }
+
+    /// 패널 목록 — 고른 탭이 사라졌으면(카테고리를 지움 등) 전체
+    var panelSelection: [PipelineRef] {
+        categoryTabs.contains(categoryFilter) ? visibleSelection.filtered(by: categoryFilter, in: configuration) : visibleSelection
+    }
+
+    /// 패널에서 끌어 옮길 때 — 묶어 보지 않으면 다 같은 묶음
+    func isInSameGroup(_ ref: PipelineRef, _ other: PipelineRef) -> Bool {
+        switch configuration.panelGrouping {
+        case .none: true
+        case .profile: ref.profile == other.profile
+        case .category: configuration.category(of: ref) == configuration.category(of: other)
+        }
+    }
+
+    /// 보던 탭도 새 이름을 따라가게
+    func renameCategory(_ oldName: String, to newName: String) -> Bool {
+        var renamed = false
+        updateConfiguration { renamed = $0.renameCategory(oldName, to: newName) }
+        if renamed, categoryFilter == .category(oldName) {
+            categoryFilter = .category(newName.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return renamed
+    }
+
+    func assign(_ assignment: CategoryAssignment, to ref: PipelineRef) {
+        updateConfiguration { $0.assign(assignment, to: ref) }
     }
 
     var orderedSnapshots: [PipelineSnapshot] {

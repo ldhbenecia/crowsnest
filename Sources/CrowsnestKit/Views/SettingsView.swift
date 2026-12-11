@@ -13,6 +13,7 @@ enum SettingsWindow {
         tabs.tabStyle = .toolbar
         tabs.addTabViewItem(tab({ L("일반", "General") }, symbol: "gearshape") { GeneralSettings(store: store) })
         tabs.addTabViewItem(tab({ L("알림", "Notifications") }, symbol: "bell") { NotificationSettings(store: store) })
+        tabs.addTabViewItem(tab({ L("카테고리", "Categories") }, symbol: "tag") { CategorySettings(store: store) })
         // 프로필이 많으면 끝없이 길어져서 이 탭만 높이를 묶고 안에서 스크롤
         tabs.addTabViewItem(tab({ "AWS" }, symbol: "cloud", maximumHeight: 560) { AWSSettings(store: store) })
         // 만드는 중인 tabs 를 직접 넘김 — relabel 이 static tabs 를 다시 읽으면 아직 초기화 중이라 앱이 죽음
@@ -150,7 +151,11 @@ struct GeneralSettings: View {
                     Text(errorMessage)
                         .foregroundStyle(.secondary)
                 }
-                Toggle(L("패널에서 AWS 프로필(롤)별로 묶기", "Group pipelines by AWS profile (role) in the panel"), isOn: setting(store, \.groupByProfile))
+                Picker(L("패널에서 묶어 보기", "Group pipelines in the panel"), selection: setting(store, \.panelGrouping)) {
+                    Text(L("안 묶음", "None")).tag(PanelGrouping.none)
+                    Text(L("AWS 프로필(롤)별", "By AWS Profile (Role)")).tag(PanelGrouping.profile)
+                    Text(L("카테고리별", "By Category")).tag(PanelGrouping.category)
+                }
             }
 
             Section {
@@ -227,6 +232,27 @@ struct NotificationSettings: View {
             }
             .disabled(!store.configuration.notificationsEnabled)
 
+            if !store.configuration.categories.isEmpty {
+                Section {
+                    ForEach(store.configuration.categories, id: \.name) { category in
+                        Toggle(category.name, isOn: Binding(
+                            get: { category.notifies },
+                            set: { notifies in
+                                store.updateConfiguration { configuration in
+                                    guard let index = configuration.categories.firstIndex(where: { $0.name == category.name }) else { return }
+                                    configuration.categories[index].notifies = notifies
+                                }
+                            }
+                        ))
+                    }
+                } header: {
+                    Text(L("알림 받을 카테고리", "Notify for categories"))
+                } footer: {
+                    SettingsFooter(L("미분류 파이프라인은 늘 알림", "Uncategorized pipelines always notify"))
+                }
+                .disabled(!store.configuration.notificationsEnabled)
+            }
+
             Section {
                 Toggle(L("소리", "Play sound"), isOn: setting(store, \.notificationSound))
                     .disabled(!store.configuration.notificationsEnabled)
@@ -243,6 +269,94 @@ struct NotificationSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+struct CategorySettings: View {
+    let store: PipelineStore
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(store.configuration.categories, id: \.name) { category in
+                    CategoryRow(store: store, category: category)
+                }
+                Button(L("카테고리 추가", "Add Category")) {
+                    store.updateConfiguration { $0.addCategory() }
+                }
+            } footer: {
+                SettingsFooter(
+                    L("파이프라인 이름을 - _ . 로 나눈 조각이 키워드와 같으면 그 카테고리에 들어감", "A pipeline joins a category when a part of its name split by - _ . matches a keyword."),
+                    L("여러 개에 걸리면 위에 있는 카테고리. 패널에서 우클릭해 직접 정할 수도 있음", "The first match wins. Right-click a pipeline in the panel to choose one yourself.")
+                )
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// 이름 · 키워드는 다 쓰고 나서 반영 — 글자마다 저장하면 빈 이름 · 겹치는 이름을 거치는 동안 되돌아가 버림
+private struct CategoryRow: View {
+    let store: PipelineStore
+    let category: PipelineCategory
+    @State private var name: String
+    @State private var keywords: String
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case name
+        case keywords
+    }
+
+    init(store: PipelineStore, category: PipelineCategory) {
+        self.store = store
+        self.category = category
+        _name = State(initialValue: category.name)
+        _keywords = State(initialValue: category.keywords.joined(separator: ", "))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                TextField(L("이름", "Name"), text: $name)
+                    .labelsHidden()
+                    .focused($focusedField, equals: .name)
+                    .onSubmit(commitName)
+                Button {
+                    store.updateConfiguration { $0.removeCategory(category.name) }
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .help(L("카테고리 지우기", "Delete Category"))
+            }
+            TextField(L("키워드 (쉼표로 구분)", "Keywords (comma-separated)"), text: $keywords, prompt: Text("prod, live"))
+                .labelsHidden()
+                .focused($focusedField, equals: .keywords)
+                .onSubmit(commitKeywords)
+        }
+        .padding(.vertical, 2)
+        .onChange(of: focusedField) { previous, _ in
+            if previous == .name { commitName() }
+            if previous == .keywords { commitKeywords() }
+        }
+        .onDisappear {
+            commitName()
+            commitKeywords()
+        }
+    }
+
+    private func commitName() {
+        guard name != category.name else { return }
+        if !store.renameCategory(category.name, to: name) { name = category.name }
+    }
+
+    private func commitKeywords() {
+        let parsed = keywords.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        store.updateConfiguration { configuration in
+            guard let index = configuration.categories.firstIndex(where: { $0.name == category.name }) else { return }
+            configuration.categories[index].keywords = parsed
+        }
     }
 }
 

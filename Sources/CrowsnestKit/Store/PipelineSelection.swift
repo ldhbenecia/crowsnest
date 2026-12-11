@@ -2,16 +2,37 @@ import Foundation
 
 /// 고른 파이프라인 목록을 다루는 순수 함수 — store 를 띄우지 않고 테스트하려고 밖에 둠
 extension Array where Element == PipelineRef {
-    func grouped() -> [(profile: String, refs: [PipelineRef])] {
-        var groups: [(profile: String, refs: [PipelineRef])] = []
+    /// 처음 나온 순서로 묶고 묶음 안에서는 고른 순서를 지킴
+    func grouped(by title: (PipelineRef) -> String) -> [(title: String, refs: [PipelineRef])] {
+        var groups: [(title: String, refs: [PipelineRef])] = []
         for ref in self {
-            if let index = groups.firstIndex(where: { $0.profile == ref.profile }) {
+            let key = title(ref)
+            if let index = groups.firstIndex(where: { $0.title == key }) {
                 groups[index].refs.append(ref)
             } else {
-                groups.append((ref.profile, [ref]))
+                groups.append((key, [ref]))
             }
         }
         return groups
+    }
+
+    /// 설정에 적은 카테고리 순서, 미분류는 맨 아래
+    /// 미분류는 소제목과 같은 이름의 카테고리와 섞이지 않게 이름으로 묶지 않음
+    func grouped(byCategoryIn configuration: AppConfiguration) -> [(title: String, refs: [PipelineRef])] {
+        let categorized = configuration.categories.compactMap { category in
+            let refs = filter { configuration.category(of: $0) == category.name }
+            return refs.isEmpty ? nil : (title: category.name, refs: refs)
+        }
+        let uncategorized = filter { configuration.category(of: $0) == nil }
+        return categorized + (uncategorized.isEmpty ? [] : [(title: L("미분류", "Uncategorized"), refs: uncategorized)])
+    }
+
+    func filtered(by filter: CategoryFilter, in configuration: AppConfiguration) -> [PipelineRef] {
+        switch filter {
+        case .all: self
+        case .uncategorized: self.filter { configuration.category(of: $0) == nil }
+        case .category(let name): self.filter { configuration.category(of: $0) == name }
+        }
     }
 
     /// 프로필 리전을 바꾸면 고른 파이프라인도 새 리전을 가리키게 — 새 리전에도 같은 이름이 있을 때만
