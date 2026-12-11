@@ -274,15 +274,23 @@ struct NotificationSettings: View {
 
 struct CategorySettings: View {
     let store: PipelineStore
+    @State private var editing: CategoryEditTarget?
+    @State private var deleting: PipelineCategory?
+    @State private var isRestoringDefaults = false
 
     var body: some View {
         Form {
-            ForEach(store.configuration.categories, id: \.name) { category in
-                CategoryRow(store: store, category: category)
-            }
             Section {
-                Button(L("카테고리 추가", "Add Category")) {
-                    store.updateConfiguration { $0.addCategory() }
+                if store.configuration.categories.isEmpty {
+                    Text(L("카테고리가 없음", "No categories"))
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(store.configuration.categories, id: \.name) { category in
+                    CategoryRow(
+                        category: category,
+                        edit: { editing = .existing(category) },
+                        delete: { deleting = category }
+                    )
                 }
             } footer: {
                 SettingsFooter(
@@ -290,63 +298,144 @@ struct CategorySettings: View {
                     L("여러 개에 걸리면 위에 있는 카테고리. 패널에서 우클릭해 직접 정할 수도 있음", "The first match wins. Right-click a pipeline in the panel to choose one yourself.")
                 )
             }
+
+            Section {
+                HStack {
+                    Button(L("카테고리 추가", "Add Category")) { editing = .new }
+                    Spacer()
+                    Button(L("기본값으로 되돌리기", "Restore Defaults")) { isRestoringDefaults = true }
+                        .disabled(store.configuration.categories == PipelineCategory.defaults)
+                }
+            }
         }
         .formStyle(.grouped)
+        .sheet(item: $editing) { target in
+            CategoryEditorSheet(store: store, target: target)
+        }
+        .confirmationDialog(
+            L("‘\(deleting?.name ?? "")’ 카테고리를 지울까요?", "Delete the “\(deleting?.name ?? "")” category?"),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+        ) {
+            Button(L("지우기", "Delete"), role: .destructive) {
+                if let name = deleting?.name {
+                    store.updateConfiguration { $0.removeCategory(name) }
+                }
+                deleting = nil
+            }
+        } message: {
+            Text(L("이 카테고리로 직접 지정한 파이프라인은 이름 규칙으로 돌아감", "Pipelines you assigned to it go back to the name rules."))
+        }
+        .confirmationDialog(
+            L("기본 카테고리로 되돌릴까요?", "Restore the default categories?"),
+            isPresented: $isRestoringDefaults
+        ) {
+            Button(L("되돌리기", "Restore"), role: .destructive) {
+                store.updateConfiguration { $0.restoreDefaultCategories() }
+            }
+        } message: {
+            Text(L("지금 카테고리는 지워지고 상용 · 테섭과 기본 키워드만 남음", "Your categories are replaced with Production and Test and their default keywords."))
+        }
     }
 }
 
-/// 이름 · 키워드는 다 쓰고 나서 반영 — 글자마다 저장하면 빈 이름 · 겹치는 이름을 거치는 동안 되돌아가 버림
+enum CategoryEditTarget: Identifiable {
+    case new
+    case existing(PipelineCategory)
+
+    var id: String {
+        switch self {
+        case .new: ""
+        case .existing(let category): category.name
+        }
+    }
+}
+
+/// 보기만 — 고치는 건 편집 시트에서 저장을 눌러야 반영돼서 실수로 바뀌지 않음
 private struct CategoryRow: View {
-    let store: PipelineStore
     let category: PipelineCategory
+    let edit: () -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(category.name)
+                Text(category.keywords.isEmpty ? L("키워드 없음 · 직접 지정한 것만", "No keywords · assigned only") : category.keywords.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer()
+            Button(L("편집", "Edit"), action: edit)
+            Button(role: .destructive, action: delete) {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.borderless)
+            .help(L("카테고리 지우기", "Delete Category"))
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct CategoryEditorSheet: View {
+    let store: PipelineStore
+    let target: CategoryEditTarget
+    @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var keywords: String
-    @FocusState private var focusedField: Field?
+    @State private var error: CategoryEditError?
 
-    private enum Field {
-        case name
-        case keywords
+    init(store: PipelineStore, target: CategoryEditTarget) {
+        self.store = store
+        self.target = target
+        if case .existing(let category) = target {
+            _name = State(initialValue: category.name)
+            _keywords = State(initialValue: category.keywords.joined(separator: ", "))
+        } else {
+            _name = State(initialValue: "")
+            _keywords = State(initialValue: "")
+        }
     }
 
-    init(store: PipelineStore, category: PipelineCategory) {
-        self.store = store
-        self.category = category
-        _name = State(initialValue: category.name)
-        _keywords = State(initialValue: category.keywords.joined(separator: ", "))
+    private var originalName: String? {
+        if case .existing(let category) = target { category.name } else { nil }
     }
 
     var body: some View {
-        Section {
-            TextField(L("이름", "Name"), text: $name)
-                .focused($focusedField, equals: .name)
-                .onSubmit(commitName)
-            TextField(L("키워드", "Keywords"), text: $keywords, prompt: Text(L("쉼표로 구분", "Comma-separated")))
-                .focused($focusedField, equals: .keywords)
-                .onSubmit(commitKeywords)
-            Button(L("카테고리 지우기", "Delete Category"), role: .destructive) {
-                store.updateConfiguration { $0.removeCategory(category.name) }
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    TextField(L("이름", "Name"), text: $name, prompt: Text(L("상용", "Production")))
+                    TextField(L("키워드", "Keywords"), text: $keywords, prompt: Text(verbatim: "prod, live"))
+                } footer: {
+                    SettingsFooter(L("쉼표로 구분. 대소문자는 안 가림", "Comma-separated, case-insensitive."))
+                }
             }
+            .formStyle(.grouped)
+
+            HStack {
+                if let error {
+                    Text(error.message)
+                        .foregroundStyle(.red)
+                }
+                Spacer()
+                Button(L("취소", "Cancel")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(originalName == nil ? L("추가", "Add") : L("저장", "Save"), action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding([.horizontal, .bottom], 20)
         }
-        .onChange(of: focusedField) { previous, _ in
-            if previous == .name { commitName() }
-            if previous == .keywords { commitKeywords() }
-        }
-        .onDisappear {
-            commitName()
-            commitKeywords()
-        }
+        .frame(width: 420)
     }
 
-    private func commitName() {
-        guard name != category.name else { return }
-        if !store.renameCategory(category.name, to: name) { name = category.name }
-    }
-
-    private func commitKeywords() {
-        let parsed = keywords.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        store.updateConfiguration { configuration in
-            guard let index = configuration.categories.firstIndex(where: { $0.name == category.name }) else { return }
-            configuration.categories[index].keywords = parsed
+    private func save() {
+        do {
+            try store.saveCategory(named: originalName, as: name, keywords: keywords)
+            dismiss()
+        } catch {
+            self.error = error
         }
     }
 }

@@ -30,10 +30,30 @@ struct PipelineCategory: Codable, Sendable, Equatable {
         ]
     }
 
+    /// 쉼표로 적은 키워드 — 앞뒤 공백 · 빈 칸 · 겹치는 건 뺌
+    static func keywords(from text: String) -> [String] {
+        var seen = Set<String>()
+        return text.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
     /// "product-api" 가 prod 에 걸리지 않게 이름 일부가 아니라 나눈 조각과 비교
     func matches(pipelineName: String) -> Bool {
         let words = Set(pipelineName.lowercased().split(whereSeparator: { "-_. /".contains($0) }).map(String.init))
         return keywords.contains { words.contains($0.lowercased()) }
+    }
+}
+
+enum CategoryEditError: Error, Equatable {
+    case emptyName
+    case duplicateName
+
+    var message: String {
+        switch self {
+        case .emptyName: L("이름을 적어 주세요", "Enter a name")
+        case .duplicateName: L("같은 이름의 카테고리가 이미 있음", "A category with this name already exists")
+        }
     }
 }
 
@@ -94,15 +114,22 @@ extension AppConfiguration {
         return categories.first { $0.name == name }?.notifies ?? true
     }
 
-    /// 직접 지정해 둔 파이프라인도 새 이름을 따라가게 — 이미 있는 이름 · 빈 이름이면 안 바꿈
-    @discardableResult
-    mutating func renameCategory(_ oldName: String, to newName: String) -> Bool {
-        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !categories.contains(where: { $0.name == trimmed }),
-              let index = categories.firstIndex(where: { $0.name == oldName }) else { return false }
+    /// 새로 만들 땐 originalName 이 nil. 이름을 바꾸면 직접 지정해 둔 파이프라인도 새 이름을 따라감
+    mutating func saveCategory(named originalName: String?, as name: String, keywords: String) throws(CategoryEditError) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw .emptyName }
+        guard !categories.contains(where: { $0.name == trimmed && $0.name != originalName }) else { throw .duplicateName }
+        let parsed = PipelineCategory.keywords(from: keywords)
+        guard let originalName else {
+            categories.append(PipelineCategory(name: trimmed, keywords: parsed))
+            return
+        }
+        guard let index = categories.firstIndex(where: { $0.name == originalName }) else { return }
         categories[index].name = trimmed
-        pipelineCategories = pipelineCategories.mapValues { $0 == oldName ? trimmed : $0 }
-        return true
+        categories[index].keywords = parsed
+        if trimmed != originalName {
+            pipelineCategories = pipelineCategories.mapValues { $0 == originalName ? trimmed : $0 }
+        }
     }
 
     /// 지운 카테고리로 직접 지정한 파이프라인은 이름 규칙으로 돌아감
@@ -111,15 +138,10 @@ extension AppConfiguration {
         pipelineCategories = pipelineCategories.filter { $0.value != name }
     }
 
-    /// 새 카테고리 — 이름이 겹치지 않게 뒤에 번호를 붙임
-    mutating func addCategory() {
-        let base = L("새 카테고리", "New Category")
-        var name = base
-        var number = 2
-        while categories.contains(where: { $0.name == name }) {
-            name = "\(base) \(number)"
-            number += 1
-        }
-        categories.append(PipelineCategory(name: name))
+    /// 지우거나 고친 기본 카테고리를 되살림 — 기본에 없는 이름으로 직접 지정한 건 이름 규칙으로 돌아감
+    mutating func restoreDefaultCategories() {
+        categories = PipelineCategory.defaults
+        let names = Set(categories.map(\.name))
+        pipelineCategories = pipelineCategories.filter { $0.value.isEmpty || names.contains($0.value) }
     }
 }

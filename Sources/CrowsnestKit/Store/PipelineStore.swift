@@ -207,13 +207,14 @@ final class PipelineStore {
     }
 
     /// 보던 탭도 새 이름을 따라가게
-    func renameCategory(_ oldName: String, to newName: String) -> Bool {
-        var renamed = false
-        updateConfiguration { renamed = $0.renameCategory(oldName, to: newName) }
-        if renamed, categoryFilter == .category(oldName) {
-            categoryFilter = .category(newName.trimmingCharacters(in: .whitespacesAndNewlines))
+    /// 보던 탭이 이름을 바꾼 카테고리면 새 이름을 따라감
+    func saveCategory(named originalName: String?, as name: String, keywords: String) throws(CategoryEditError) {
+        var configuration = configuration
+        try configuration.saveCategory(named: originalName, as: name, keywords: keywords)
+        updateConfiguration { $0 = configuration }
+        if let originalName, categoryFilter == .category(originalName) {
+            categoryFilter = .category(name.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        return renamed
     }
 
     func assign(_ assignment: CategoryAssignment, to ref: PipelineRef) {

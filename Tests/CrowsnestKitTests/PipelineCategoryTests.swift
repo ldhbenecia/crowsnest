@@ -46,20 +46,42 @@ struct PipelineCategoryTests {
         #expect(configuration.category(of: Self.ref("web", profile: "other")) == nil)
     }
 
-    @Test func 이름을_바꾸면_직접_지정도_따라가고_지우면_규칙으로_돌아간다() {
+    @Test func 이름을_바꾸면_직접_지정도_따라가고_지우면_규칙으로_돌아간다() throws {
         var configuration = Self.configuration()
         let ref = Self.ref("web-prod")
         configuration.assign(.category("test"), to: ref)
 
-        let renamed = configuration.renameCategory("test", to: " 테섭 ")
-        let renamedToTaken = configuration.renameCategory("테섭", to: "prod")
-        let renamedToBlank = configuration.renameCategory("테섭", to: "  ")
-        #expect(renamed && !renamedToTaken && !renamedToBlank)
+        try configuration.saveCategory(named: "test", as: " 테섭 ", keywords: "dev")
+        #expect(throws: CategoryEditError.duplicateName) { try configuration.saveCategory(named: "테섭", as: "prod", keywords: "") }
+        #expect(throws: CategoryEditError.emptyName) { try configuration.saveCategory(named: "테섭", as: "  ", keywords: "") }
         #expect(configuration.category(of: ref) == "테섭")
 
         configuration.removeCategory("테섭")
         #expect(configuration.category(of: ref) == "prod")
         #expect(configuration.pipelineCategories.isEmpty)
+    }
+
+    @Test func 이름은_그대로_두고_키워드만_고치거나_새로_추가할_수_있다() throws {
+        var configuration = Self.configuration()
+
+        try configuration.saveCategory(named: "prod", as: "prod", keywords: " live, , Live ,prd ")
+        try configuration.saveCategory(named: nil, as: "qa", keywords: "qa")
+
+        #expect(configuration.categories.first { $0.name == "prod" }?.keywords == ["live", "prd"])
+        #expect(configuration.categories.last == PipelineCategory(name: "qa", keywords: ["qa"]))
+        #expect(throws: CategoryEditError.duplicateName) { try configuration.saveCategory(named: nil, as: "qa", keywords: "") }
+    }
+
+    @Test func 기본값으로_되돌리면_지운_카테고리가_돌아오고_없어진_이름의_직접_지정만_풀린다() {
+        var configuration = Self.configuration()
+        configuration.assign(.category("prod"), to: Self.ref("web"))
+        configuration.assign(.uncategorized, to: Self.ref("api-prod"))
+        configuration.removeCategory("test")
+
+        configuration.restoreDefaultCategories()
+
+        #expect(configuration.categories == PipelineCategory.defaults)
+        #expect(configuration.pipelineCategories == [Self.ref("api-prod").categoryKey: ""])
     }
 
     @Test func 알림을_끈_카테고리만_알리지_않는다() {
