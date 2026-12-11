@@ -43,6 +43,13 @@ struct ScreenshotTests {
         try render(PanelChrome { PanelView(store: store) }, scheme: .dark, name: "panel-grouped")
     }
 
+    @Test func 카테고리별로_묶기() throws {
+        var configuration = AppConfiguration()
+        configuration.panelGrouping = .category
+        let store = PipelineStore(previewSnapshots: SampleData.snapshots(now: now), refreshedAt: now, configuration: configuration)
+        try render(PanelChrome { PanelView(store: store) }, scheme: .dark, name: "panel-categories")
+    }
+
     @Test func 파이프라인_선택() throws {
         let store = PipelineStore(
             previewSnapshots: Array(SampleData.snapshots(now: now).prefix(3)),
@@ -56,6 +63,7 @@ struct ScreenshotTests {
         let store = PipelineStore(previewSnapshots: [], catalogs: SampleData.catalogs, refreshedAt: now)
         try render(PanelChrome { GeneralSettings(store: store).frame(width: SettingsWindow.width) }, scheme: .dark, name: "settings-general")
         try render(PanelChrome { NotificationSettings(store: store).frame(width: SettingsWindow.width) }, scheme: .dark, name: "settings-notifications")
+        try render(PanelChrome { CategorySettings(store: store).frame(width: SettingsWindow.width) }, scheme: .dark, name: "settings-categories")
         try render(PanelChrome { AWSSettings(store: store).frame(width: SettingsWindow.width) }, scheme: .dark, name: "settings-aws")
         try render(PanelChrome { AddRoleProfileSheet(store: store) }, scheme: .dark, name: "settings-add-profile")
     }

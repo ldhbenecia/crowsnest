@@ -146,6 +146,12 @@ If production and test pipelines are mixed together, sort them into categories. 
 - **Choose yourself** — right-click a pipeline in the panel and pick one under **Category**. This beats the name rules.
 - **Panel** — once any pipeline has a category, tabs for All, each category and Uncategorized appear at the top. Tabs only filter the view; polling and notifications carry on. You can also group the panel by category in **Settings → General**.
 - **Notifications** — turn them off per category in **Settings → Notifications**. Uncategorized pipelines always notify.
+- **Edit** — in **Settings → Categories**, rename the defaults, change their keywords, delete them or add your own.
+
+<p align="center">
+  <img src="docs/images/panel-categories.png" width="456" alt="Panel with All, Production and Test tabs, grouped under Production and Test">
+  <img src="docs/images/settings-categories.png" width="556" alt="Category settings: name and keywords for Production and Test">
+</p>
 
 ### Multiple roles
 
