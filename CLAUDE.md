@@ -18,10 +18,10 @@ open -a Crowsnest --args --test-notification    # 배포를 기다리지 않고 
 ## Command Line Tools 만 있는 환경
 
 - `swift test` 는 swift-testing 을 못 찾음 → `./script/test.sh` 가 경로를 넘겨 줌
-- 최근 CLT(27.x) 엔 SwiftUIMacros 플러그인이 없어서 `@State` · `@FocusState` 까지 매크로로 풀리지 못해 `swift build` 가 깨짐. CLT 만으로는 앱을 빌드 · 실행할 수 없고 Xcode 를 깔고 `xcode-select -s` 로 바꿔야 함
-- Xcode 가 없을 때 확인하는 방법
-  - 비 UI 로직: Views 를 뺀 `AWS` · `Models` · `Store` 만 `swiftc` 로 묶어 테스트를 돌림(ScreenshotTests 제외)
-  - 뷰: `@State` · `@FocusState` 를 같은 모양의 propertyWrapper 로 바꾼 사본을 `swiftc -typecheck` 로 타입 검사만
+- 최근 CLT(27.x) 의 macOS 27 SDK 는 `@State` · `@FocusState` 를 SwiftUIMacros 플러그인으로 푸는데 CLT 엔 그 플러그인이 없어서 그냥 `swift build` 는 깨짐
+- CLT 에 같이 들어 있는 macOS 26.5 SDK 로 빌드하면 됨. 테스트는 swift-testing 매크로 플러그인 경로도 넘겨야 함
+  - 빌드 · 번들: `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ./script/bundle.sh`
+  - 테스트 · 스크린샷: 같은 `SDKROOT` 에 `./script/test.sh -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing` (스크린샷은 `CROWSNEST_SCREENSHOT_DIRECTORY` 도)
 - `@Entry` · `#Preview` 같은 SwiftUI 매크로는 새로 들이지 않음. `@Observable` 은 Observation 플러그인이라 괜찮음
 
 ## 구조에서 지켜야 할 것
